@@ -2,7 +2,7 @@ import Dexie, { type EntityTable } from "dexie";
 import type { CalendarEvent, Habit, HabitEntry, JournalEntry, Note, Task } from "../domain/schemas";
 
 export const DATABASE_NAME = "lifeos-local";
-export const DATABASE_VERSION = 3;
+export const DATABASE_VERSION = 4;
 
 class LifeOSDatabase extends Dexie {
   tasks!: EntityTable<Task, "id">;
@@ -32,6 +32,20 @@ class LifeOSDatabase extends Dexie {
       events: "id, startDate, updatedAt, deletedAt",
       notes: "id, title, favorite, updatedAt, archivedAt, deletedAt",
       journalEntries: "id, &date, updatedAt"
+    });
+    this.version(4).stores({
+      tasks: "id, dueDate, completed, updatedAt, deletedAt, archivedAt, favorite, parentId, *tags",
+      habits: "id, name, updatedAt, deletedAt",
+      habitEntries: "id, [habitId+date], habitId, date, updatedAt",
+      events: "id, startDate, updatedAt, deletedAt",
+      notes: "id, title, favorite, updatedAt, archivedAt, deletedAt",
+      journalEntries: "id, &date, updatedAt"
+    }).upgrade(async (transaction) => {
+      await transaction.table("tasks").toCollection().modify((task) => {
+        task.dependsOn ??= [];
+        task.tags ??= [];
+        task.favorite ??= false;
+      });
     });
   }
 }
