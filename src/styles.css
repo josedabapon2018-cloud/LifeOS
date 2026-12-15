@@ -18,3 +18,41 @@
 @media (max-width:360px){.content{padding-right:16px;padding-left:16px}.task{gap:6px;padding-right:7px;padding-left:7px}.task-action{width:28px}}
 
 .habit-form{display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}.habit-form>input{width:100%;height:43px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#0e121b;color:#f2f3fa;font-size:12px}.field-caption{margin:4px 0 0;color:#929aae;font-size:10px;font-weight:600}.weekday-picker{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.weekday{aspect-ratio:1;border:1px solid var(--line);border-radius:10px;background:#0e121b;color:#8e97aa;font-size:12px;font-weight:700}.weekday.selected{border-color:#a194ff66;background:#a194ff24;color:#c7bfff}.habit-form-actions{display:flex;align-items:center;gap:12px}.habit-form-actions .primary{min-height:39px;font-size:11px}.habit-list{display:grid;gap:9px;margin:0;padding:0;list-style:none}.habit-card{display:flex;align-items:center;gap:10px;min-height:66px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}.habit-check{width:34px;height:34px;display:grid;place-items:center;flex:0 0 auto;border:1px solid #555e73;border-radius:11px;background:transparent;color:transparent}.habit-check.checked{border-color:#a194ff;background:#a194ff;color:#10121a}.habit-check:disabled{opacity:.3}.habit-copy{display:grid;gap:5px;min-width:0;flex:1}.habit-copy b{font-size:12px;overflow-wrap:anywhere}.habit-copy span{color:#929aae;font-size:10px;line-height:1.4}.small-count{font-size:11px}
+
+/* Preferencias de apariencia de LifeOS */
+.quick-access{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:-8px 0 17px}
+.quick-access button{min-height:43px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 7px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--muted);font-size:11px;font-weight:650}
+.quick-access button svg{color:var(--accent);flex:0 0 auto}
+.preferences-panel{display:grid;gap:13px;margin:0 0 19px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.preferences-panel h2{font-size:15px;margin:0 0 2px}
+.preference-row{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted);font-size:12px}
+.preference-row select{min-width:116px;min-height:36px;padding:0 9px;border:1px solid var(--line);border-radius:9px;background:var(--input-bg,#0e121b);color:var(--text,#f2f3fa);font-size:12px}
+.preference-switch{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:12px}
+.preference-switch input{width:18px;height:18px;accent-color:var(--accent)}
+.shell.theme-light{--panel:#ffffff;--muted:#667085;--accent:#6756c8;--line:rgba(26,35,54,.13);--input-bg:#f2f4f8;--text:#20283a;color:#20283a;background:#f4f6fb}
+.theme-light .topbar,.theme-light .bottom-nav{background:rgba(248,250,255,.96)}
+.theme-light .brand-icon{color:#fff;background:linear-gradient(140deg,#7768d9,#5d9edb)}
+.theme-light .content h1,.theme-light .placeholder h1{color:#20283a}
+.theme-light .summary{background:radial-gradient(circle at 90% 10%,rgba(103,86,200,.12),transparent 36%),#fff}
+.theme-light .summary small,.theme-light .task-meta,.theme-light .task-action,.theme-light .habit-copy span{color:#667085}
+.theme-light .task,.theme-light .habit-card,.theme-light .habit-form,.theme-light .preferences-panel{background:#fff}
+.theme-light .task-form input,.theme-light .task-options input,.theme-light .task-options select,.theme-light .habit-form>input,.theme-light .weekday,.theme-light .search-box{background:#f2f4f8;color:#20283a}
+.theme-light .task-form input,.theme-light .search-box input{color:#20283a}
+.theme-light .filters{background:#e9edf5}
+.theme-light .filters button{color:#667085}
+.theme-light .filters button.selected{color:#5140aa;background:#6756c81a}
+.theme-light .setting button,.theme-light .file-button{color:#5140aa}
+.theme-light .notice{background:#e9f2ff;color:#425875}
+.shell.theme-green{--panel:#14271f;--muted:#9bb2a4;--accent:#8ed5a7;--line:rgba(173,220,188,.14);--input-bg:#102019;--text:#e7f3eb;color:#e7f3eb;background:#0b1711}
+.theme-green .topbar,.theme-green .bottom-nav{background:rgba(13,31,21,.96)}
+.theme-green .brand-icon{color:#0b1711;background:linear-gradient(140deg,#9ce0b2,#65b98b)}
+.theme-green .summary{background:radial-gradient(circle at 90% 10%,rgba(89,175,122,.2),transparent 36%),#14271f}
+.theme-green .task,.theme-green .habit-card,.theme-green .habit-form,.theme-green .preferences-panel{background:#14271f}
+.theme-green .task-form input,.theme-green .task-options input,.theme-green .task-options select,.theme-green .habit-form>input,.theme-green .weekday,.theme-green .search-box{background:#102019;color:#e7f3eb}
+.theme-green .filters{background:#102019}
+.theme-green .filters button{color:#9bb2a4}
+.theme-green .filters button.selected{color:#b9edc8;background:#8ed5a71c}
+.theme-green .setting button,.theme-green .file-button{color:#b9edc8}
+.shell[data-font-size="large"] .content{zoom:1.08}
+.shell[data-reduce-motion="true"] *, .shell[data-reduce-motion="true"] *::before, .shell[data-reduce-motion="true"] *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+@media(max-width:360px){.quick-access button{font-size:10px;gap:4px}}
