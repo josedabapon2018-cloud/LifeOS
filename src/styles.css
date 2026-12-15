@@ -44,3 +44,9 @@ undefined
 .backup-reminder p{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:1.45}
 .backup-reminder button{flex:none;min-height:34px;padding:0 11px;border:1px solid var(--accent);border-radius:9px;background:transparent;color:var(--accent);font-size:10px;font-weight:700}
 @media(max-width:420px){.backup-reminder{align-items:flex-start;flex-direction:column}.backup-reminder button{width:100%}}
+
+.journal-prompt{display:grid;gap:8px;margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:13px;background:var(--panel)}
+.journal-prompt>small{font-size:9px;letter-spacing:.12em;color:var(--accent);font-weight:800}
+.journal-prompt>p{margin:0;font-size:13px;line-height:1.5}
+.journal-prompt>div{display:flex;gap:8px;flex-wrap:wrap}
+.journal-prompt button{min-height:32px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--text);font-size:10px}

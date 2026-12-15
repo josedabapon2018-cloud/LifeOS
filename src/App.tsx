@@ -24,6 +24,29 @@ type Priority = Task["priority"];
 type CalendarView = "month" | "week" | "day" | "upcoming";
 type GlobalResult = { type: "task" | "event" | "note" | "habit" | "project" | "goal"; id: string; title: string; detail: string };
 
+const JOURNAL_PROMPTS = [
+  "¿Qué momento de hoy te gustaría recordar?",
+  "¿Qué te salió mejor de lo que esperabas?",
+  "¿Qué te gustaría dejar atrás de este día?",
+  "¿Qué aprendiste sobre ti?",
+  "¿Qué pequeño paso te acercó a algo importante?",
+  "¿Qué conversación te dejó pensando?",
+  "¿Qué agradeces de hoy?",
+  "¿Qué te gustaría intentar distinto mañana?",
+  "¿Qué te dio energía hoy?",
+  "¿Qué te costó y cómo lo enfrentaste?",
+  "¿Qué hiciste por ti hoy?",
+  "¿Qué idea te gustaría explorar?",
+  "¿Qué te gustaría decirle a alguien?",
+  "¿Qué parte de tu día pasó demasiado rápido?",
+  "¿Qué te gustaría celebrar, aunque sea pequeño?",
+  "¿Qué te gustaría recordar de esta semana?",
+  "¿Qué te preocupa y qué parte sí puedes manejar?",
+  "¿Qué hábito te gustaría cuidar mañana?",
+  "¿Qué te hizo reír?",
+  "¿Qué necesitas para descansar mejor?"
+];
+
 const WEEKDAYS = [
   { value: 1, label: "L" }, { value: 2, label: "M" }, { value: 3, label: "X" },
   { value: 4, label: "J" }, { value: 5, label: "V" }, { value: 6, label: "S" },
@@ -178,6 +201,7 @@ export default function App() {
   const [journalDate, setJournalDate] = useState(localDateISO());
   const [journalTitle, setJournalTitle] = useState("");
   const [journalContent, setJournalContent] = useState("");
+  const [journalPromptIndex, setJournalPromptIndex] = useState(() => Math.floor(Date.now()/86400000) % JOURNAL_PROMPTS.length);
 
   async function refreshTasks() {
     const items = await db.tasks.filter((task) => !task.deletedAt).toArray();
@@ -861,6 +885,11 @@ export default function App() {
       {tab === "journal" && <>
         <p className="eyebrow">ESPACIO PERSONAL</p><h1>Mi diario<span>.</span></h1>
         <p className="muted intro">Una entrada por día, guardada solo en este dispositivo.</p>
+        <section className="journal-prompt" aria-live="polite">
+          <small>IDEA PARA ESCRIBIR · OPCIONAL</small>
+          <p>{JOURNAL_PROMPTS[journalPromptIndex]}</p>
+          <div><button type="button" onClick={()=>setJournalPromptIndex((index)=>(index+1)%JOURNAL_PROMPTS.length)}>Otra pregunta</button><button type="button" onClick={()=>setJournalContent((current)=>current ? current+"\n\n"+JOURNAL_PROMPTS[journalPromptIndex]+"\n" : JOURNAL_PROMPTS[journalPromptIndex]+"\n")}>Usar en mi entrada</button></div>
+        </section>
         <form className="writing-form" onSubmit={saveJournal}>
           <label>Fecha<input type="date" value={journalDate} onChange={(e) => {setJournalDate(e.target.value);const entry=journalEntries.find((item)=>item.date===e.target.value);setJournalTitle(entry?.title ?? "");setJournalContent(entry?.content ?? "");}} /></label>
           <label>Título (opcional)<input value={journalTitle} onChange={(e) => setJournalTitle(e.target.value)} maxLength={160} placeholder="Un título para hoy" /></label>
