@@ -55,3 +55,8 @@ export async function listEventsForDate(date: string): Promise<CalendarEvent[]> 
   const events = await db.events.where("startDate").equals(date).toArray();
   return events.filter((event) => !event.deletedAt);
 }
+
+export async function restoreCalendarEvent(event: CalendarEvent): Promise<void> {
+  const { deletedAt: _deletedAt, ...rest } = event;
+  await db.events.put(calendarEventSchema.parse({ ...rest, updatedAt: new Date().toISOString() }));
+}

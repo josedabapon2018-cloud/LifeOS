@@ -48,3 +48,8 @@ export async function listHabitEntries(): Promise<HabitEntry[]> {
     ...entry, reflection: await decryptPrivateValue(entry.reflection)
   })));
 }
+
+export async function restoreHabit(habit: Habit): Promise<void> {
+  const { deletedAt: _deletedAt, ...rest } = habit;
+  await db.habits.put(habitSchema.parse({ ...rest, updatedAt: new Date().toISOString() }));
+}

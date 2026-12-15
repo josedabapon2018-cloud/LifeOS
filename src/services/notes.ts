@@ -19,3 +19,16 @@ export async function deleteNote(note:Note):Promise<void>{const now=new Date().t
 export async function listNotes():Promise<Note[]>{
  const items=await db.notes.toArray();return Promise.all(items.map(readableNote));
 }
+
+export async function restoreNote(note: Note): Promise<void> {
+  const { deletedAt: _deletedAt, ...rest } = note;
+  await db.notes.put(await storedNote(noteSchema.parse({ ...rest, updatedAt: new Date().toISOString() })));
+}
+export async function unarchiveNote(note: Note): Promise<void> {
+  const { archivedAt: _archivedAt, ...rest } = note;
+  await db.notes.put(await storedNote(noteSchema.parse({ ...rest, updatedAt: new Date().toISOString() })));
+}
+export async function listArchivedNotes(): Promise<Note[]> {
+  const items = await db.notes.filter((note) => Boolean(note.archivedAt) && !note.deletedAt).toArray();
+  return Promise.all(items.map(readableNote));
+}

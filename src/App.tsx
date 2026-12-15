@@ -6,16 +6,17 @@ import {
 } from "lucide-react";
 import { db, requestPersistentStorage } from "./database/db";
 import type { CalendarEvent, Goal, Habit, HabitEntry, JournalEntry, Note, Task, TaskTemplate } from "./domain/schemas";
-import { downloadBackup, restoreBackup } from "./services/backup";
-import { archiveTask, createTask, deleteTask, listDeletedTasks, purgeExpiredTasks, restoreTask, toggleFavoriteTask, toggleTask, unarchiveTask, updateTask } from "./services/tasks";
+import { downloadBackup, getLastBackupAt, restoreBackup } from "./services/backup";
+import { archiveTask, createTask, deleteTask, toggleFavoriteTask, toggleTask, unarchiveTask, updateTask } from "./services/tasks";
 import { createHabit, deleteHabit, listHabitEntries, saveHabitReflection, toggleHabitEntry, updateHabit } from "./services/habits";
 import { createCalendarEvent, deleteCalendarEvent, listCalendarEvents, updateCalendarEvent } from "./services/calendar";
 import { loadPreferences, savePreferences, type Preferences } from "./services/preferences";
-import { archiveNote, createNote, deleteNote, listNotes, updateNote } from "./services/notes";
+import { archiveNote, createNote, deleteNote, listArchivedNotes, listNotes, unarchiveNote, updateNote } from "./services/notes";
 import { listJournalEntries, saveJournalEntry } from "./services/journal";
 import { createGoal, createProject, listGoals, listProjectSummaries, type ProjectSummary } from "./services/projects";
 import { changeSecurityPin, hasSecurityPin, lockSecurity, resetSecurityPinWithRecovery, setupSecurityPin, unlockSecurityPin } from "./services/security";
 import { createTaskTemplate, deleteTaskTemplate, listTaskTemplates } from "./services/task-templates";
+import { listTrash, purgeExpiredTrash, restoreTrashItem, type TrashItem } from "./services/trash";
 
 type Tab = "home" | "tasks" | "calendar" | "habits" | "settings" | "notes" | "journal" | "projects";
 type TaskFilter = "all" | "pending" | "completed" | "archived";
@@ -147,7 +148,9 @@ export default function App() {
   const [taskTemplates, setTaskTemplates] = useState<TaskTemplate[]>([]);
   const [templateName, setTemplateName] = useState("");
   const [globalQuery, setGlobalQuery] = useState("");
-  const [deletedTasks, setDeletedTasks] = useState<Task[]>([]);
+  const [deletedTasks, setDeletedTasks] = useState<TrashItem[]>([]);
+  const [archivedNotes, setArchivedNotes] = useState<Note[]>([]);
+  const [lastBackupAt, setLastBackupAt] = useState<string | null>(() => getLastBackupAt());
   const [filter, setFilter] = useState<TaskFilter>("all");
   const [search, setSearch] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -187,7 +190,7 @@ export default function App() {
     setTasks(items);
   }
 
-  async function refreshDeleted() { setDeletedTasks(await listDeletedTasks()); }
+  async function refreshDeleted() { setDeletedTasks(await listTrash()); }
   async function refreshTemplates() { setTaskTemplates(await listTaskTemplates()); }
   async function refreshProjects() {
     const [items, goalItems] = await Promise.all([listProjectSummaries(), listGoals()]);
@@ -202,6 +205,7 @@ export default function App() {
     const items = await listNotes();
     setNotes(items.filter((note) => !note.deletedAt && !note.archivedAt)
       .sort((a, b) => Number(b.favorite) - Number(a.favorite) || b.updatedAt.localeCompare(a.updatedAt)));
+    setArchivedNotes(items.filter((note) => !note.deletedAt && Boolean(note.archivedAt)));
   }
 
   async function refreshJournal() {
@@ -230,7 +234,7 @@ export default function App() {
 
   useEffect(() => {
     if (!unlocked) return;
-    void purgeExpiredTasks().then(refreshDeleted).catch(() => setMessage("No se pudo revisar la papelera."));
+    void purgeExpiredTrash().then(refreshDeleted).catch(() => setMessage("No se pudo revisar la papelera."));
     void refreshTasks().catch(() => setMessage("No se pudieron cargar tus tareas."));
     void refreshHabits().catch(() => setMessage("No se pudieron cargar tus hábitos."));
     void refreshEvents().catch(() => setMessage("No se pudieron cargar tus eventos."));
@@ -308,7 +312,7 @@ export default function App() {
     else await archiveTask(task);
     await refreshTasks();
   }
-  async function restoreDeletedTask(task: Task) { await restoreTask(task); await refreshDeleted(); await refreshTasks(); }
+  async function restoreDeletedTask(item: TrashItem) { await restoreTrashItem(item); await refreshDeleted(); await refreshTasks(); await refreshNotes(); await refreshHabits(); await refreshEvents(); }
 
   async function changeTask(task: Task) {
     try {
@@ -398,6 +402,7 @@ export default function App() {
     try {
       await deleteCalendarEvent(event);
       await refreshEvents();
+      await refreshDeleted();
       if (editingEventId === event.id) resetEventForm();
       setMessage("Evento eliminado.");
     } catch {
@@ -456,6 +461,7 @@ export default function App() {
     try {
       await deleteHabit(habit);
       await refreshHabits();
+      await refreshDeleted();
       if (editingHabitId === habit.id) resetHabitForm();
       setMessage("Hábito eliminado.");
     } catch {
@@ -499,6 +505,7 @@ export default function App() {
       await refreshEvents();
       await refreshNotes();
       await refreshJournal();
+      await refreshDeleted();
       await refreshDeleted();
       await refreshProjects();
       resetTaskForm();
@@ -663,6 +670,7 @@ export default function App() {
         <p className="eyebrow">{dateLabel()}</p>
         <h1>Tu día, <span>a tu ritmo.</span></h1>
         <p className="muted intro">Un espacio claro para ordenar lo que importa.</p>
+        {(!lastBackupAt || Date.now()-Date.parse(lastBackupAt)>30*24*60*60*1000) && <section className="backup-reminder"><div><b>{lastBackupAt ? "Ya toca hacer un respaldo" : "Todavía no tienes un respaldo"}</b><p>{lastBackupAt ? "Tu último respaldo fue el "+new Date(lastBackupAt).toLocaleDateString("es-CL")+". Protege tus datos con una copia cifrada." : "Haz una copia cifrada para poder recuperar tus datos si pierdes este dispositivo."}</p></div><button onClick={()=>setTab("settings")}>Crear respaldo</button></section>}
         <section className="quick-access" aria-label="Accesos rápidos">
           <button onClick={() => { resetTaskForm(); setTab("tasks"); }}><Plus size={16} /><span>Nueva tarea</span></button>
           <button onClick={() => setTab("habits")}><Sparkles size={16} /><span>Hábitos</span></button>
@@ -833,8 +841,9 @@ export default function App() {
           <div className="event-actions"><button className="primary" type="submit" disabled={!noteTitle.trim() || busy}>{editingNoteId ? "Guardar cambios" : "Guardar nota"}</button>{editingNoteId && <button type="button" className="cancel-edit" onClick={() => {setEditingNoteId(null);setNoteTitle("");setNoteContent("");setNoteTags("");}}>Cancelar</button>}</div>
         </form>
         <div className="section-title"><h2>Tus notas</h2><span className="muted small-count">{notes.length}</span></div>
-        {!notes.length ? <div className="empty">Todavía no tienes notas guardadas.</div> : <ul className="note-list">{notes.map((note) => <li className="note-card" key={note.id}><div><b>{note.title}</b><p>{note.content || "Sin contenido"}</p><small>{note.tags.join(" · ")}</small></div><div className="note-actions"><button onClick={() => {setNoteTitle(note.title);setNoteContent(note.content);setNoteTags(note.tags.join(", "));setEditingNoteId(note.id);window.scrollTo({top:0,behavior:"smooth"});}}>Editar</button><button onClick={() => void updateNote(note,{title:note.title,content:note.content,tags:note.tags,favorite:!note.favorite}).then(refreshNotes)}>{note.favorite ? "★" : "☆"}</button><button onClick={() => void archiveNote(note).then(refreshNotes)}>Archivar</button><button onClick={() => void deleteNote(note).then(refreshNotes)}>Eliminar</button></div></li>)}</ul>}
+        {!notes.length ? <div className="empty">Todavía no tienes notas guardadas.</div> : <ul className="note-list">{notes.map((note) => <li className="note-card" key={note.id}><div><b>{note.title}</b><p>{note.content || "Sin contenido"}</p><small>{note.tags.join(" · ")}</small></div><div className="note-actions"><button onClick={() => {setNoteTitle(note.title);setNoteContent(note.content);setNoteTags(note.tags.join(", "));setEditingNoteId(note.id);window.scrollTo({top:0,behavior:"smooth"});}}>Editar</button><button onClick={() => void updateNote(note,{title:note.title,content:note.content,tags:note.tags,favorite:!note.favorite}).then(refreshNotes)}>{note.favorite ? "★" : "☆"}</button><button onClick={() => void archiveNote(note).then(refreshNotes)}>Archivar</button><button onClick={() => void deleteNote(note).then(async()=>{await refreshNotes();await refreshDeleted();})}>Eliminar</button></div></li>)}</ul>}
       </>}
+      {tab === "notes" && archivedNotes.length>0 && <section className="preferences-panel"><h2>Notas archivadas</h2>{archivedNotes.map((note)=><div className="trash-row" key={note.id}><span>{note.title}</span><button onClick={()=>void unarchiveNote(note).then(refreshNotes)}>Restaurar</button></div>)}</section>}
       {tab === "journal" && <>
         <p className="eyebrow">ESPACIO PERSONAL</p><h1>Mi diario<span>.</span></h1>
         <p className="muted intro">Una entrada por día, guardada solo en este dispositivo.</p>
@@ -852,7 +861,7 @@ export default function App() {
         <p className="muted intro">Tus datos se guardan localmente en este dispositivo.</p>
         <section className="preferences-panel" aria-labelledby="trash-title">
           <h2 id="trash-title">Papelera · 30 días</h2>
-          {!deletedTasks.length ? <p className="muted">No hay tareas en la papelera.</p> : deletedTasks.map((task) => <div className="trash-row" key={task.id}><span>{task.title}</span><button onClick={() => void restoreDeletedTask(task)}>Restaurar</button></div>)}
+          {!deletedTasks.length ? <p className="muted">No hay elementos en la papelera.</p> : deletedTasks.map((item) => <div className="trash-row" key={item.type+item.id}><span><small>{({task:"Tarea",note:"Nota",event:"Evento",habit:"Hábito"} as const)[item.type]}</small> {item.title}</span><button onClick={() => void restoreDeletedTask(item)}>Restaurar</button></div>)}
         </section>
         <section className="preferences-panel global-search-panel">
           <h2>Buscar en LifeOS</h2>
