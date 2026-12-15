@@ -8,7 +8,7 @@ import { db, requestPersistentStorage } from "./database/db";
 import type { CalendarEvent, Goal, Habit, HabitEntry, JournalEntry, Note, Task, TaskTemplate } from "./domain/schemas";
 import { downloadBackup, getLastBackupAt, restoreBackup } from "./services/backup";
 import { archiveTask, createTask, deleteTask, toggleFavoriteTask, toggleTask, unarchiveTask, updateTask } from "./services/tasks";
-import { createHabit, deleteHabit, listHabitEntries, saveHabitReflection, toggleHabitEntry, updateHabit } from "./services/habits";
+import { archiveHabit, createHabit, deleteHabit, listHabitEntries, saveHabitReflection, toggleHabitEntry, unarchiveHabit, updateHabit } from "./services/habits";
 import { createCalendarEvent, deleteCalendarEvent, listCalendarEvents, updateCalendarEvent } from "./services/calendar";
 import { loadPreferences, savePreferences, type Preferences } from "./services/preferences";
 import { archiveNote, createNote, deleteNote, listNotes, unarchiveNote, updateNote } from "./services/notes";
@@ -122,6 +122,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("home");
   const [tasks, setTasks] = useState<Task[]>([]);
   const [habits, setHabits] = useState<Habit[]>([]);
+  const [archivedHabits, setArchivedHabits] = useState<Habit[]>([]);
   const [todayEntries, setTodayEntries] = useState<HabitEntry[]>([]);
   const [allHabitEntries, setAllHabitEntries] = useState<HabitEntry[]>([]);
   const [selectedHistoryHabitId, setSelectedHistoryHabitId] = useState("");
@@ -214,14 +215,16 @@ export default function App() {
 
   async function refreshHabits() {
     const date = localDateISO();
-    const [items, entries, history] = await Promise.all([
-      db.habits.filter((habit) => !habit.deletedAt && !habit.archivedAt).toArray(),
+    const [allItems, entries, history] = await Promise.all([
+      db.habits.filter((habit) => !habit.deletedAt).toArray(),
       db.habitEntries.where("date").equals(date).toArray(),
       listHabitEntries()
     ]);
+    const items = allItems.filter((habit) => !habit.archivedAt);
+    const archived = allItems.filter((habit) => Boolean(habit.archivedAt));
     items.sort((a, b) => a.name.localeCompare(b.name, "es"));
-    setHabits(items); setTodayEntries(entries); setAllHabitEntries(history);
-    setSelectedHistoryHabitId((current) => current || items[0]?.id || "");
+    setHabits(items); setArchivedHabits(archived); setTodayEntries(entries); setAllHabitEntries(history);
+    setSelectedHistoryHabitId((current) => items.some((habit) => habit.id === current) ? current : items[0]?.id || "");
     if (!habitReflection) {
       const selected = items.find((habit) => habit.id === selectedHistoryHabitId) ?? items[0];
       setHabitReflection(history.find((entry) => entry.habitId === selected?.id && entry.date === date)?.reflection ?? "");
@@ -454,6 +457,16 @@ export default function App() {
     setHabitWeekdays(habit.weekdays);
     setHabitPausedUntil(habit.pausedUntil ?? "");
     setEditingHabitId(habit.id);
+  }
+
+  async function archiveHabitItem(habit: Habit) {
+    try { await archiveHabit(habit); await refreshHabits(); setMessage("Hábito archivado."); }
+    catch { setMessage("No se pudo archivar el hábito."); }
+  }
+
+  async function restoreArchivedHabit(habit: Habit) {
+    try { await unarchiveHabit(habit); await refreshHabits(); setMessage("Hábito restaurado."); }
+    catch { setMessage("No se pudo restaurar el hábito."); }
   }
 
   async function removeHabit(habit: Habit) {
@@ -788,7 +801,8 @@ export default function App() {
           <div className="habit-form-actions"><button className="primary" type="submit" disabled={!habitName.trim() || habitWeekdays.length === 0 || busy}>{editingHabitId ? "Guardar cambios" : "Crear hábito"}</button>{editingHabitId && <button type="button" className="cancel-edit" onClick={resetHabitForm}>Cancelar</button>}</div>
         </form>
         <div className="section-title"><h2>Tu seguimiento</h2><span className="muted small-count">{todayEntries.filter((entry) => entry.completed).length}/{habits.filter((habit) => habit.weekdays.includes(new Date().getDay())).length} hoy</span></div>
-        <HabitList habits={habits} entries={todayEntries} onToggle={markHabitToday} onEdit={beginEditHabit} onDelete={removeHabit} />
+        <HabitList habits={habits} entries={todayEntries} onToggle={markHabitToday} onEdit={beginEditHabit} onDelete={removeHabit} onArchive={archiveHabitItem} />
+        {archivedHabits.length>0 && <section className="preferences-panel"><h2>Hábitos archivados</h2>{archivedHabits.map((habit)=><div className="trash-row" key={habit.id}><span>{habit.name}</span><button onClick={()=>void restoreArchivedHabit(habit)}>Restaurar</button></div>)}</section>}
         <section className="preferences-panel habit-history" aria-labelledby="habit-history-title">
           <h2 id="habit-history-title">Historial y estadísticas</h2>
           <label className="preference-row">Hábito
@@ -951,12 +965,13 @@ function TaskList({ tasks, onToggle, onEdit, onDelete, onFavorite, onArchive }: 
   </li>)}</ul>;
 }
 
-function HabitList({ habits, entries, onToggle, onEdit, onDelete }: {
+function HabitList({ habits, entries, onToggle, onEdit, onDelete, onArchive }: {
   habits: Habit[];
   entries: HabitEntry[];
   onToggle: (habit: Habit) => void;
   onEdit: (habit: Habit) => void;
   onDelete: (habit: Habit) => void;
+  onArchive: (habit: Habit) => void;
 }) {
   if (!habits.length) return <div className="empty"><Sparkles size={19} /><span>Aún no tienes hábitos. Crea uno para comenzar tu seguimiento.</span></div>;
   const today = new Date().getDay();
@@ -969,7 +984,8 @@ function HabitList({ habits, entries, onToggle, onEdit, onDelete }: {
     return <li key={habit.id} className="habit-card">
       <button className={done ? "habit-check checked" : "habit-check"} disabled={!scheduled || paused} onClick={() => onToggle(habit)} aria-label={done ? `Desmarcar ${habit.name}` : `Marcar ${habit.name} como realizado`}><Check size={16} /></button>
       <div className="habit-copy"><b>{habit.name}</b><span>{paused ? "Pausado hasta " + habit.pausedUntil : scheduled ? (done ? "Completado hoy" : "Programado para hoy") : "No programado hoy"} · {days}</span></div>
-      <button className="task-action" onClick={() => onEdit(habit)} aria-label={`Editar ${habit.name}`}><Pencil size={16} /></button>
+      <button className="task-action" onClick={() => onArchive(habit)} aria-label={`Archivar ${habit.name}`}><Archive size={15} /></button>
+    <button className="task-action" onClick={() => onEdit(habit)} aria-label={`Editar ${habit.name}`}><Pencil size={16} /></button>
       <button className="task-action danger" onClick={() => onDelete(habit)} aria-label={`Eliminar ${habit.name}`}><Trash2 size={16} /></button>
     </li>;
   })}</ul>;
