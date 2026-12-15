@@ -50,13 +50,36 @@ function monthGrid(value: string): string[] {
 
 function eventOccursOn(event: CalendarEvent, date: string): boolean {
   if (event.deletedAt || date < event.startDate) return false;
-  if (event.recurrence === "none") return date === event.startDate || Boolean(event.endDate && date <= event.endDate);
+  if (event.recurrence === "none") {
+    return date === event.startDate || Boolean(event.endDate && date <= event.endDate);
+  }
   const start = new Date(event.startDate + "T12:00:00");
   const current = new Date(date + "T12:00:00");
   if (event.recurrence === "daily") return true;
   if (event.recurrence === "weekly") return start.getDay() === current.getDay();
   if (event.recurrence === "monthly") return start.getDate() === current.getDate();
   return start.getMonth() === current.getMonth() && start.getDate() === current.getDate();
+}
+
+function nextOccurrenceDate(event: CalendarEvent, fromDate: string): string | null {
+  if (event.deletedAt) return null;
+  const firstDate = fromDate < event.startDate ? event.startDate : fromDate;
+  const cursor = new Date(firstDate + "T12:00:00");
+  for (let offset = 0; offset <= 3660; offset += 1) {
+    const local = new Date(cursor.getTime() - cursor.getTimezoneOffset() * 60_000);
+    const date = local.toISOString().slice(0, 10);
+    if (eventOccursOn(event, date)) return date;
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return null;
+}
+
+function monthShift(value: string, amount: number): string {
+  const date = new Date(value + "T12:00:00");
+  date.setDate(1);
+  date.setMonth(date.getMonth() + amount);
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 10);
 }
 
 function dateLabel(): string {
@@ -346,6 +369,7 @@ export default function App() {
       await restoreBackup(file);
       await refreshTasks();
       await refreshHabits();
+      await refreshEvents();
       resetTaskForm();
       resetHabitForm();
       setMessage("Respaldo restaurado correctamente.");
@@ -427,9 +451,9 @@ export default function App() {
           {(["month", "week", "day", "upcoming"] as CalendarView[]).map((view) => <button key={view} className={calendarView === view ? "selected" : ""} onClick={() => setCalendarView(view)}>{view === "month" ? "Mes" : view === "week" ? "Semana" : view === "day" ? "Día" : "Próximos"}</button>)}
         </div>
         {calendarView !== "upcoming" && <div className="calendar-heading">
-          <button aria-label="Anterior" onClick={() => setSelectedDate(addDays(selectedDate, calendarView === "month" ? -30 : calendarView === "week" ? -7 : -1))}>‹</button>
+          <button aria-label="Anterior" onClick={() => setSelectedDate(calendarView === "month" ? monthShift(selectedDate, -1) : addDays(selectedDate, calendarView === "week" ? -7 : -1))}>‹</button>
           <b>{new Intl.DateTimeFormat("es-CL", { month: "long", year: "numeric" }).format(new Date(selectedDate + "T12:00:00"))}</b>
-          <button aria-label="Siguiente" onClick={() => setSelectedDate(addDays(selectedDate, calendarView === "month" ? 30 : calendarView === "week" ? 7 : 1))}>›</button>
+          <button aria-label="Siguiente" onClick={() => setSelectedDate(calendarView === "month" ? monthShift(selectedDate, 1) : addDays(selectedDate, calendarView === "week" ? 7 : 1))}>›</button>
         </div>}
         {calendarView === "month" && <div className="month-grid">
           {["L", "M", "X", "J", "V", "S", "D"].map((day) => <span className="calendar-weekday" key={day}>{day}</span>)}
@@ -443,7 +467,18 @@ export default function App() {
         })}</div>}
         {calendarView === "day" && <p className="selected-date">{new Intl.DateTimeFormat("es-CL", { weekday: "long", day: "numeric", month: "long" }).format(new Date(selectedDate + "T12:00:00"))}</p>}
         <div className="section-title"><h2>{calendarView === "upcoming" ? "Próximos eventos" : "Eventos del día"}</h2><span className="muted small-count">{calendarView === "upcoming" ? events.length : events.filter((item) => eventOccursOn(item, selectedDate)).length}</span></div>
-        <CalendarEventList events={calendarView === "upcoming" ? events.filter((item) => item.startDate >= selectedDate).slice(0, 20) : events.filter((item) => eventOccursOn(item, selectedDate))} onEdit={beginEditEvent} onDelete={removeCalendarEvent} />
+        <CalendarEventList
+          events={calendarView === "upcoming"
+            ? events.map((event) => ({ event, occurrenceDate: nextOccurrenceDate(event, selectedDate) }))
+                .filter((item): item is { event: CalendarEvent; occurrenceDate: string } => item.occurrenceDate !== null)
+                .sort((a, b) => a.occurrenceDate.localeCompare(b.occurrenceDate) ||
+                  (a.event.startTime ?? "").localeCompare(b.event.startTime ?? ""))
+                .slice(0, 20)
+            : events.filter((event) => eventOccursOn(event, selectedDate))
+                .map((event) => ({ event, occurrenceDate: selectedDate }))}
+          onEdit={beginEditEvent}
+          onDelete={removeCalendarEvent}
+        />
       </>}
       {tab === "habits" && <>
         <p className="eyebrow">CONSTANCIA</p>
@@ -542,14 +577,14 @@ function HabitList({ habits, entries, onToggle, onEdit, onDelete }: {
 }
 
 function CalendarEventList({ events, onEdit, onDelete }: {
-  events: CalendarEvent[];
+  events: { event: CalendarEvent; occurrenceDate: string }[];
   onEdit: (event: CalendarEvent) => void;
   onDelete: (event: CalendarEvent) => void;
 }) {
   if (!events.length) return <div className="empty"><CalendarDays size={19} /><span>No hay eventos en esta fecha. Puedes agregar uno arriba.</span></div>;
-  return <ul className="event-list">{events.map((event) => <li className="event-card" key={event.id}>
+  return <ul className="event-list">{events.map(({ event, occurrenceDate }) => <li className="event-card" key={event.id}>
     <div className="event-time">{event.startTime ?? "Todo el día"}</div>
-    <div className="event-copy"><b>{event.title}</b><span>{event.startDate}{event.location ? " · " + event.location : ""}</span>{event.description && <p>{event.description}</p>}{event.recurrence !== "none" && <small>Se repite: {({ daily: "cada día", weekly: "cada semana", monthly: "cada mes", yearly: "cada año" } as const)[event.recurrence]}</small>}</div>
+    <div className="event-copy"><b>{event.title}</b><span>{occurrenceDate}{event.location ? " · " + event.location : ""}</span>{event.description && <p>{event.description}</p>}{event.recurrence !== "none" && <small>Se repite: {({ daily: "cada día", weekly: "cada semana", monthly: "cada mes", yearly: "cada año" } as const)[event.recurrence]}</small>}</div>
     <button className="task-action" onClick={() => onEdit(event)} aria-label={"Editar " + event.title}><Pencil size={15} /></button>
     <button className="task-action danger" onClick={() => onDelete(event)} aria-label={"Eliminar " + event.title}><Trash2 size={15} /></button>
   </li>)}</ul>;
