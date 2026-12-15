@@ -18,8 +18,13 @@ export const taskSchema = z.object({
   dueDate: localDate.optional(),
   priority: z.enum(["low", "medium", "high"]),
   completed: z.boolean(),
+  parentId: z.string().uuid().optional(),
+  dependsOn: z.array(z.string().uuid()).max(100).default([]),
+  tags: z.array(z.string().trim().min(1).max(32)).max(20).default([]),
+  favorite: z.boolean().default(false),
   createdAt: isoDateTime,
   updatedAt: isoDateTime,
+  archivedAt: isoDateTime.optional(),
   deletedAt: isoDateTime.optional()
 });
 
@@ -87,7 +92,7 @@ const backupDataSchema = z.object({
 
 export const backupSchema = z.object({
   app: z.literal("LifeOS"),
-  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
   exportedAt: isoDateTime,
   data: backupDataSchema
 }).superRefine((backup, context) => {
@@ -111,6 +116,28 @@ export const backupSchema = z.object({
       seen.add(record.id);
     });
   }
+
+  const taskIds = new Set(backup.data.tasks.map((task) => task.id));
+  const taskMap = new Map(backup.data.tasks.map((task) => [task.id, task]));
+  backup.data.tasks.forEach((task, index) => {
+    if (task.parentId && (!taskIds.has(task.parentId) || task.parentId === task.id)) {
+      context.addIssue({ code: "custom", path: ["data", "tasks", index, "parentId"], message: "La tarea padre no es válida." });
+    }
+    if (new Set(task.dependsOn).size !== task.dependsOn.length || task.dependsOn.includes(task.id) || task.dependsOn.some((id) => !taskIds.has(id))) {
+      context.addIssue({ code: "custom", path: ["data", "tasks", index, "dependsOn"], message: "Las dependencias deben ser tareas existentes y distintas." });
+    }
+  });
+  const visit = (id: string, target: string, seen: Set<string>): boolean => {
+    if (id === target) return true;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return (taskMap.get(id)?.dependsOn ?? []).some((dependency) => visit(dependency, target, seen));
+  };
+  backup.data.tasks.forEach((task, index) => {
+    if (task.dependsOn.some((dependency) => visit(dependency, task.id, new Set()))) {
+      context.addIssue({ code: "custom", path: ["data", "tasks", index, "dependsOn"], message: "El respaldo contiene dependencias circulares." });
+    }
+  });
 
   const journalDates = new Set<string>();
   backup.data.journalEntries.forEach((entry, index) => {

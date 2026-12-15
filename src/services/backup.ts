@@ -10,7 +10,7 @@ export async function createBackup(): Promise<Backup> {
   ]);
   return backupSchema.parse({
     app: "LifeOS",
-    schemaVersion: 3,
+    schemaVersion: 4,
     exportedAt: new Date().toISOString(),
     data: { tasks, habits, habitEntries, events, notes, journalEntries }
   });

@@ -10,9 +10,10 @@
 - [ ] Accesibilidad completa y resumen diario ampliado.
 
 ## Etapa 2 — Organización
-- [ ] Subtareas y dependencias con validación de ciclos.
-- [ ] Etiquetas globales, favoritos y papelera de 30 días.
-- [ ] Plantillas y buscador global respetando privacidad.
+- [x] Subtareas y dependencias con validación de ciclos.
+- [x] Etiquetas de tareas, favoritos y archivo.
+- [x] Papelera de tareas con retención de 30 días.
+- [ ] Plantillas y buscador global.
 
 ## Etapa 3 — Agenda
 - [x] CRUD, recurrencias y vistas Mes/Semana/Día/Próximos.

@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import {
-  ArrowDownToLine, CalendarDays, Check, Circle, ClipboardList, House,
+  ArrowDownToLine, Archive, CalendarDays, Check, Circle, ClipboardList, House, Star,
   Pencil, Plus, Search, Settings2, Sparkles, Trash2, X
 } from "lucide-react";
 import { db, requestPersistentStorage } from "./database/db";
 import type { CalendarEvent, Habit, HabitEntry, JournalEntry, Note, Task } from "./domain/schemas";
 import { downloadBackup, restoreBackup } from "./services/backup";
-import { createTask, deleteTask, toggleTask, updateTask } from "./services/tasks";
+import { archiveTask, createTask, deleteTask, listDeletedTasks, purgeExpiredTasks, restoreTask, toggleFavoriteTask, toggleTask, unarchiveTask, updateTask } from "./services/tasks";
 import { createHabit, deleteHabit, toggleHabitEntry, updateHabit } from "./services/habits";
 import { createCalendarEvent, deleteCalendarEvent, listCalendarEvents, updateCalendarEvent } from "./services/calendar";
 import { loadPreferences, savePreferences, type Preferences } from "./services/preferences";
@@ -15,7 +15,7 @@ import { archiveNote, createNote, deleteNote, updateNote } from "./services/note
 import { listJournalEntries, saveJournalEntry } from "./services/journal";
 
 type Tab = "home" | "tasks" | "calendar" | "habits" | "settings" | "notes" | "journal";
-type TaskFilter = "all" | "pending" | "completed";
+type TaskFilter = "all" | "pending" | "completed" | "archived";
 type Priority = Task["priority"];
 type CalendarView = "month" | "week" | "day" | "upcoming";
 
@@ -108,6 +108,10 @@ export default function App() {
   const [title, setTitle] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [priority, setPriority] = useState<Priority>("medium");
+  const [taskTags, setTaskTags] = useState("");
+  const [taskParentId, setTaskParentId] = useState("");
+  const [taskDependencies, setTaskDependencies] = useState<string[]>([]);
+  const [deletedTasks, setDeletedTasks] = useState<Task[]>([]);
   const [filter, setFilter] = useState<TaskFilter>("all");
   const [search, setSearch] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -147,6 +151,8 @@ export default function App() {
     setTasks(items);
   }
 
+  async function refreshDeleted() { setDeletedTasks(await listDeletedTasks()); }
+
   async function refreshEvents() {
     setEvents(await listCalendarEvents());
   }
@@ -177,6 +183,7 @@ export default function App() {
   }, [preferences]);
 
   useEffect(() => {
+    void purgeExpiredTasks().then(refreshDeleted).catch(() => setMessage("No se pudo revisar la papelera."));
     void refreshTasks().catch(() => setMessage("No se pudieron cargar tus tareas."));
     void refreshHabits().catch(() => setMessage("No se pudieron cargar tus hábitos."));
     void refreshEvents().catch(() => setMessage("No se pudieron cargar tus eventos."));
@@ -190,14 +197,20 @@ export default function App() {
   const visibleTasks = useMemo(() => tasks.filter((task) => {
     const matchesFilter = filter === "all" ||
       (filter === "pending" && !task.completed) ||
-      (filter === "completed" && task.completed);
-    return matchesFilter && task.title.toLocaleLowerCase("es").includes(search.trim().toLocaleLowerCase("es"));
+      (filter === "completed" && task.completed && !task.archivedAt) ||
+      (filter === "archived" && Boolean(task.archivedAt));
+    const matchesSearch = task.title.toLocaleLowerCase("es").includes(search.trim().toLocaleLowerCase("es")) ||
+      task.tags.some((tag) => tag.toLocaleLowerCase("es").includes(search.trim().toLocaleLowerCase("es")));
+    return matchesFilter && matchesSearch;
   }), [tasks, filter, search]);
 
   function resetTaskForm() {
     setTitle("");
     setDueDate("");
     setPriority("medium");
+    setTaskTags("");
+    setTaskParentId("");
+    setTaskDependencies([]);
     setEditingId(null);
   }
 
@@ -205,6 +218,9 @@ export default function App() {
     setTitle(task.title);
     setDueDate(task.dueDate ?? "");
     setPriority(task.priority);
+    setTaskTags(task.tags.join(", "));
+    setTaskParentId(task.parentId ?? "");
+    setTaskDependencies(task.dependsOn);
     setEditingId(task.id);
     setTab("tasks");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -219,10 +235,10 @@ export default function App() {
       if (editingId) {
         const current = tasks.find((task) => task.id === editingId);
         if (!current) throw new Error("La tarea ya no existe.");
-        await updateTask(current, { title: cleanTitle, dueDate: dueDate || undefined, priority });
+        await updateTask(current, { title: cleanTitle, dueDate: dueDate || undefined, priority, tags: [...new Set(taskTags.split(",").map((tag) => tag.trim()).filter(Boolean))], parentId: taskParentId || undefined, dependsOn: taskDependencies });
         setMessage("Cambios guardados.");
       } else {
-        await createTask(cleanTitle, { dueDate: dueDate || undefined, priority });
+        await createTask(cleanTitle, { dueDate: dueDate || undefined, priority, tags: [...new Set(taskTags.split(",").map((tag) => tag.trim()).filter(Boolean))], parentId: taskParentId || undefined, dependsOn: taskDependencies });
         setMessage("Tarea guardada en este iPhone.");
       }
       resetTaskForm();
@@ -234,12 +250,16 @@ export default function App() {
     }
   }
 
+  async function favoriteTask(task: Task) { await toggleFavoriteTask(task); await refreshTasks(); }
+  async function archiveTaskItem(task: Task) { await archiveTask(task); await refreshTasks(); }
+  async function restoreDeletedTask(task: Task) { await restoreTask(task); await refreshDeleted(); await refreshTasks(); }
+
   async function changeTask(task: Task) {
     try {
       await toggleTask(task);
       await refreshTasks();
-    } catch {
-      setMessage("No se pudo actualizar la tarea.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "No se pudo actualizar la tarea.");
     }
   }
 
@@ -248,6 +268,7 @@ export default function App() {
     try {
       await deleteTask(task);
       await refreshTasks();
+      await refreshDeleted();
       if (editingId === task.id) resetTaskForm();
       setMessage("Tarea eliminada.");
     } catch {
@@ -395,6 +416,7 @@ export default function App() {
       await refreshEvents();
       await refreshNotes();
       await refreshJournal();
+      await refreshDeleted();
       resetTaskForm();
       resetHabitForm();
       setMessage("Respaldo restaurado correctamente.");
@@ -454,7 +476,7 @@ export default function App() {
           <Sparkles className="sparkle" aria-hidden="true" />
         </section>
         <div className="section-title"><h2>Próximas tareas</h2><button onClick={() => setTab("tasks")}>Ver todas</button></div>
-        <TaskList tasks={tasks.filter((task) => !task.completed).slice(0, 4)} onToggle={changeTask} onEdit={beginEdit} onDelete={removeTask} />
+        <TaskList tasks={tasks.filter((task) => !task.completed && !task.archivedAt).slice(0, 4)} onToggle={changeTask} onEdit={beginEdit} onDelete={removeTask} onFavorite={favoriteTask} onArchive={archiveTaskItem} />
         <button className="primary wide" onClick={() => { resetTaskForm(); setTab("tasks"); }}><Plus size={18} /> Añadir tarea</button>
       </>}
       {tab === "tasks" && <>
@@ -469,6 +491,9 @@ export default function App() {
         <div className="task-options">
           <label>Fecha límite<input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} /></label>
           <label>Prioridad<select value={priority} onChange={(event) => setPriority(event.target.value as Priority)}><option value="low">Baja</option><option value="medium">Media</option><option value="high">Alta</option></select></label>
+          <label>Etiquetas<input value={taskTags} onChange={(e) => setTaskTags(e.target.value)} placeholder="estudio, personal" /></label>
+          <label>Subtarea de<select value={taskParentId} onChange={(e) => setTaskParentId(e.target.value)}><option value="">Ninguna (tarea principal)</option>{tasks.filter((item) => !item.deletedAt && !item.archivedAt && item.id !== editingId).map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
+          <label>Depende de<select multiple value={taskDependencies} onChange={(e) => setTaskDependencies(Array.from(e.target.selectedOptions, (option) => option.value))}>{tasks.filter((item) => !item.deletedAt && !item.archivedAt && item.id !== editingId).map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
         </div>
         {editingId && <button className="cancel-edit" onClick={resetTaskForm}><X size={14} /> Cancelar edición</button>}
         <div className="task-tools">
@@ -477,9 +502,10 @@ export default function App() {
             <button className={filter === "all" ? "selected" : ""} onClick={() => setFilter("all")}>Todas</button>
             <button className={filter === "pending" ? "selected" : ""} onClick={() => setFilter("pending")}>Pendientes</button>
             <button className={filter === "completed" ? "selected" : ""} onClick={() => setFilter("completed")}>Hechas</button>
+            <button className={filter === "archived" ? "selected" : ""} onClick={() => setFilter("archived")}>Archivo</button>
           </div>
         </div>
-        <TaskList tasks={visibleTasks} onToggle={changeTask} onEdit={beginEdit} onDelete={removeTask} />
+        <TaskList tasks={visibleTasks} onToggle={changeTask} onEdit={beginEdit} onDelete={removeTask} onFavorite={favoriteTask} onArchive={archiveTaskItem} />
       </>}
       {tab === "calendar" && <>
         <p className="eyebrow">PLANIFICACIÓN</p>
@@ -576,6 +602,10 @@ export default function App() {
       {tab === "settings" && <>
         <p className="eyebrow">PREFERENCIAS</p><h1>Configuración<span>.</span></h1>
         <p className="muted intro">Tus datos se guardan localmente en este dispositivo.</p>
+        <section className="preferences-panel" aria-labelledby="trash-title">
+          <h2 id="trash-title">Papelera · 30 días</h2>
+          {!deletedTasks.length ? <p className="muted">No hay tareas en la papelera.</p> : deletedTasks.map((task) => <div className="trash-row" key={task.id}><span>{task.title}</span><button onClick={() => void restoreDeletedTask(task)}>Restaurar</button></div>)}
+        </section>
         <section className="preferences-panel" aria-labelledby="appearance-title">
           <h2>Espacios personales</h2><div className="personal-links"><button onClick={() => setTab("notes")}>Abrir notas</button><button onClick={() => setTab("journal")}>Abrir diario</button></div>
           <h2 id="appearance-title">Apariencia y accesibilidad</h2>
@@ -612,11 +642,13 @@ function NavButton({ active, label, onClick, children }: { active: boolean; labe
   return <button className={active ? "nav-button active" : "nav-button"} onClick={onClick} aria-current={active ? "page" : undefined}>{children}<span>{label}</span></button>;
 }
 
-function TaskList({ tasks, onToggle, onEdit, onDelete }: {
+function TaskList({ tasks, onToggle, onEdit, onDelete, onFavorite, onArchive }: {
   tasks: Task[];
   onToggle: (task: Task) => void;
   onEdit: (task: Task) => void;
   onDelete: (task: Task) => void;
+  onFavorite: (task: Task) => void;
+  onArchive: (task: Task) => void;
 }) {
   if (!tasks.length) return <div className="empty"><Circle size={19} /><span>No hay tareas en esta vista. Puedes crear una cuando quieras.</span></div>;
   return <ul className="task-list">{tasks.map((task) => <li key={task.id} className={task.completed ? "task done" : "task"}>
@@ -624,9 +656,13 @@ function TaskList({ tasks, onToggle, onEdit, onDelete }: {
       <span className="check">{task.completed && <Check size={14} />}</span>
     </button>
     <div className="task-copy"><span className="task-name">{task.title}</span><span className="task-meta">
+      {task.favorite && <span aria-label="Favorita">★</span>}
       <span className={`priority priority-${task.priority}`}>{task.priority === "high" ? "Alta" : task.priority === "low" ? "Baja" : "Media"}</span>
       {task.dueDate && <span className="due-date"><CalendarDays size={12} /> {formatDueDate(task.dueDate)}</span>}
+      {task.tags.map((tag) => <span key={tag}>#{tag}</span>)}
     </span></div>
+    <button className="task-action" onClick={() => onFavorite(task)} aria-label={task.favorite ? "Quitar favorito" : "Marcar favorito"}><Star size={15} fill={task.favorite ? "currentColor" : "none"} /></button>
+    <button className="task-action" onClick={() => onArchive(task)} aria-label="Archivar tarea"><Archive size={15} /></button>
     <button className="task-action" onClick={() => onEdit(task)} aria-label={`Editar ${task.title}`}><Pencil size={16} /></button>
     <button className="task-action danger" onClick={() => onDelete(task)} aria-label={`Eliminar ${task.title}`}><Trash2 size={16} /></button>
   </li>)}</ul>;
