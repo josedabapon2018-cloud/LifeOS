@@ -30,10 +30,14 @@ function decodeBase64(value: string): Uint8Array {
   return Uint8Array.from(binary, (character) => character.charCodeAt(0));
 }
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  return Uint8Array.from(bytes).buffer as ArrayBuffer;
+}
+
 async function deriveBackupKey(passphrase: string, salt: Uint8Array): Promise<CryptoKey> {
   const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(passphrase), "PBKDF2", false, ["deriveKey"]);
   return crypto.subtle.deriveKey(
-    { name: "PBKDF2", salt, iterations: BACKUP_KDF_ITERATIONS, hash: "SHA-256" },
+    { name: "PBKDF2", salt: toArrayBuffer(salt), iterations: BACKUP_KDF_ITERATIONS, hash: "SHA-256" },
     material,
     { name: "AES-GCM", length: 256 },
     false,
@@ -47,7 +51,7 @@ export async function encryptBackup(backup: Backup, passphrase: string): Promise
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const key = await deriveBackupKey(passphrase, salt);
   const plaintext = new TextEncoder().encode(JSON.stringify(backup));
-  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plaintext);
+  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv: toArrayBuffer(iv) }, key, toArrayBuffer(plaintext));
   return encryptedBackupEnvelopeSchema.parse({
     app: "LifeOS", format: "encrypted-backup", version: 1, kdf: "PBKDF2-SHA-256",
     iterations: BACKUP_KDF_ITERATIONS, salt: encodeBase64(salt), iv: encodeBase64(iv),
@@ -60,13 +64,13 @@ export async function decryptBackup(envelope: unknown, passphrase: string): Prom
   try {
     const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(passphrase), "PBKDF2", false, ["deriveKey"]);
     const key = await crypto.subtle.deriveKey(
-      { name: "PBKDF2", salt: decodeBase64(parsed.salt), iterations: parsed.iterations, hash: "SHA-256" },
+      { name: "PBKDF2", salt: toArrayBuffer(decodeBase64(parsed.salt)), iterations: parsed.iterations, hash: "SHA-256" },
       material,
       { name: "AES-GCM", length: 256 },
       false,
       ["decrypt"]
     );
-    const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv: decodeBase64(parsed.iv) }, key, decodeBase64(parsed.ciphertext));
+    const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv: toArrayBuffer(decodeBase64(parsed.iv)) }, key, toArrayBuffer(decodeBase64(parsed.ciphertext)));
     const decoded: unknown = JSON.parse(new TextDecoder().decode(plaintext));
     return backupSchema.parse(decoded);
   } catch {

@@ -471,7 +471,7 @@ export default function App() {
     event.target.value = "";
     if (!file || !window.confirm("Restaurar reemplazará los datos actuales de este iPhone. ¿Continuar?")) return;
     const encrypted = file.name.toLocaleLowerCase("es").endsWith(".lifeos");
-    const passphrase = encrypted ? window.prompt("Introduce la contraseña de este respaldo cifrado.") : undefined;
+    const passphrase = encrypted ? (window.prompt("Introduce la contraseña de este respaldo cifrado.") ?? undefined) : undefined;
     if (encrypted && !passphrase) return;
     setBusy(true);
     try {
