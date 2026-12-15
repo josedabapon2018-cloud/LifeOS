@@ -5,13 +5,26 @@ import {
   Pencil, Plus, Search, Settings2, Sparkles, Trash2, X
 } from "lucide-react";
 import { db, requestPersistentStorage } from "./database/db";
-import type { Task } from "./domain/schemas";
+import type { Habit, HabitEntry, Task } from "./domain/schemas";
 import { downloadBackup, restoreBackup } from "./services/backup";
 import { createTask, deleteTask, toggleTask, updateTask } from "./services/tasks";
+import { createHabit, deleteHabit, toggleHabitEntry, updateHabit } from "./services/habits";
 
 type Tab = "home" | "tasks" | "calendar" | "habits" | "settings";
 type TaskFilter = "all" | "pending" | "completed";
 type Priority = Task["priority"];
+
+const WEEKDAYS = [
+  { value: 1, label: "L" }, { value: 2, label: "M" }, { value: 3, label: "X" },
+  { value: 4, label: "J" }, { value: 5, label: "V" }, { value: 6, label: "S" },
+  { value: 0, label: "D" }
+];
+
+function localDateISO(): string {
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 10);
+}
 
 function dateLabel(): string {
   return new Intl.DateTimeFormat("es-CL", {
@@ -28,6 +41,11 @@ function formatDueDate(value: string): string {
 export default function App() {
   const [tab, setTab] = useState<Tab>("home");
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [habits, setHabits] = useState<Habit[]>([]);
+  const [todayEntries, setTodayEntries] = useState<HabitEntry[]>([]);
+  const [habitName, setHabitName] = useState("");
+  const [habitWeekdays, setHabitWeekdays] = useState<number[]>([1, 2, 3, 4, 5]);
+  const [editingHabitId, setEditingHabitId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [priority, setPriority] = useState<Priority>("medium");
@@ -49,8 +67,20 @@ export default function App() {
     setTasks(items);
   }
 
+  async function refreshHabits() {
+    const date = localDateISO();
+    const [items, entries] = await Promise.all([
+      db.habits.filter((habit) => !habit.deletedAt).toArray(),
+      db.habitEntries.where("date").equals(date).toArray()
+    ]);
+    items.sort((a, b) => a.name.localeCompare(b.name, "es"));
+    setHabits(items);
+    setTodayEntries(entries);
+  }
+
   useEffect(() => {
     void refreshTasks().catch(() => setMessage("No se pudieron cargar tus tareas."));
+    void refreshHabits().catch(() => setMessage("No se pudieron cargar tus hábitos."));
     void requestPersistentStorage();
   }, []);
 
@@ -124,6 +154,63 @@ export default function App() {
     }
   }
 
+  function resetHabitForm() {
+    setHabitName("");
+    setHabitWeekdays([1, 2, 3, 4, 5]);
+    setEditingHabitId(null);
+  }
+
+  async function saveHabit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const cleanName = habitName.trim();
+    if (!cleanName || habitWeekdays.length === 0 || busy) return;
+    setBusy(true);
+    try {
+      if (editingHabitId) {
+        const current = habits.find((habit) => habit.id === editingHabitId);
+        if (!current) throw new Error("El hábito ya no existe.");
+        await updateHabit(current, { name: cleanName, weekdays: habitWeekdays });
+        setMessage("Hábito actualizado.");
+      } else {
+        await createHabit(cleanName, habitWeekdays);
+        setMessage("Hábito creado.");
+      }
+      resetHabitForm();
+      await refreshHabits();
+    } catch {
+      setMessage("No se pudo guardar el hábito.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function beginEditHabit(habit: Habit) {
+    setHabitName(habit.name);
+    setHabitWeekdays(habit.weekdays);
+    setEditingHabitId(habit.id);
+  }
+
+  async function removeHabit(habit: Habit) {
+    if (!window.confirm("¿Eliminar este hábito? Se conservará su historial en los respaldos.")) return;
+    try {
+      await deleteHabit(habit);
+      await refreshHabits();
+      if (editingHabitId === habit.id) resetHabitForm();
+      setMessage("Hábito eliminado.");
+    } catch {
+      setMessage("No se pudo eliminar el hábito.");
+    }
+  }
+
+  async function markHabitToday(habit: Habit) {
+    try {
+      await toggleHabitEntry(habit.id, localDateISO());
+      await refreshHabits();
+    } catch {
+      setMessage("No se pudo actualizar el registro del hábito.");
+    }
+  }
+
   async function importBackup(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -132,7 +219,9 @@ export default function App() {
     try {
       await restoreBackup(file);
       await refreshTasks();
+      await refreshHabits();
       resetTaskForm();
+      resetHabitForm();
       setMessage("Respaldo restaurado correctamente.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "No se pudo restaurar el respaldo.");
@@ -185,7 +274,22 @@ export default function App() {
         <TaskList tasks={visibleTasks} onToggle={changeTask} onEdit={beginEdit} onDelete={removeTask} />
       </>}
       {tab === "calendar" && <Placeholder title="Agenda" description="La agenda y los eventos se incorporarán en una siguiente etapa." />}
-      {tab === "habits" && <Placeholder title="Hábitos" description="El registro diario y las frecuencias están pendientes de implementación." />}
+      {tab === "habits" && <>
+        <p className="eyebrow">CONSTANCIA</p>
+        <h1>Mis hábitos<span>.</span></h1>
+        <p className="muted intro">Registra tus pequeños avances, día a día.</p>
+        <form className="habit-form" onSubmit={saveHabit}>
+          <label className="sr-only" htmlFor="habit-name">Nombre del hábito</label>
+          <input id="habit-name" value={habitName} onChange={(event) => setHabitName(event.target.value)} maxLength={100} placeholder="Ej. Leer 15 minutos" required />
+          <p className="field-caption">Días de la semana</p>
+          <div className="weekday-picker" role="group" aria-label="Días programados">
+            {WEEKDAYS.map((day) => <button type="button" key={day.value} className={habitWeekdays.includes(day.value) ? "weekday selected" : "weekday"} aria-pressed={habitWeekdays.includes(day.value)} onClick={() => setHabitWeekdays((current) => current.includes(day.value) ? current.filter((value) => value !== day.value) : [...current, day.value])}>{day.label}</button>)}
+          </div>
+          <div className="habit-form-actions"><button className="primary" type="submit" disabled={!habitName.trim() || habitWeekdays.length === 0 || busy}>{editingHabitId ? "Guardar cambios" : "Crear hábito"}</button>{editingHabitId && <button type="button" className="cancel-edit" onClick={resetHabitForm}>Cancelar</button>}</div>
+        </form>
+        <div className="section-title"><h2>Tu seguimiento</h2><span className="muted small-count">{todayEntries.filter((entry) => entry.completed).length}/{habits.filter((habit) => habit.weekdays.includes(new Date().getDay())).length} hoy</span></div>
+        <HabitList habits={habits} entries={todayEntries} onToggle={markHabitToday} onEdit={beginEditHabit} onDelete={removeHabit} />
+      </>}
       {tab === "settings" && <>
         <p className="eyebrow">PREFERENCIAS</p><h1>Configuración<span>.</span></h1>
         <p className="muted intro">Tus datos se guardan localmente en este dispositivo.</p>
@@ -228,6 +332,28 @@ function TaskList({ tasks, onToggle, onEdit, onDelete }: {
     <button className="task-action" onClick={() => onEdit(task)} aria-label={`Editar ${task.title}`}><Pencil size={16} /></button>
     <button className="task-action danger" onClick={() => onDelete(task)} aria-label={`Eliminar ${task.title}`}><Trash2 size={16} /></button>
   </li>)}</ul>;
+}
+
+function HabitList({ habits, entries, onToggle, onEdit, onDelete }: {
+  habits: Habit[];
+  entries: HabitEntry[];
+  onToggle: (habit: Habit) => void;
+  onEdit: (habit: Habit) => void;
+  onDelete: (habit: Habit) => void;
+}) {
+  if (!habits.length) return <div className="empty"><Sparkles size={19} /><span>Aún no tienes hábitos. Crea uno para comenzar tu seguimiento.</span></div>;
+  const today = new Date().getDay();
+  return <ul className="habit-list">{habits.map((habit) => {
+    const scheduled = habit.weekdays.includes(today);
+    const done = entries.some((entry) => entry.habitId === habit.id && entry.completed);
+    const days = WEEKDAYS.filter((day) => habit.weekdays.includes(day.value)).map((day) => day.label).join(" · ");
+    return <li key={habit.id} className="habit-card">
+      <button className={done ? "habit-check checked" : "habit-check"} disabled={!scheduled} onClick={() => onToggle(habit)} aria-label={done ? `Desmarcar ${habit.name}` : `Marcar ${habit.name} como realizado`}><Check size={16} /></button>
+      <div className="habit-copy"><b>{habit.name}</b><span>{scheduled ? (done ? "Completado hoy" : "Programado para hoy") : "No programado hoy"} · {days}</span></div>
+      <button className="task-action" onClick={() => onEdit(habit)} aria-label={`Editar ${habit.name}`}><Pencil size={16} /></button>
+      <button className="task-action danger" onClick={() => onDelete(habit)} aria-label={`Eliminar ${habit.name}`}><Trash2 size={16} /></button>
+    </li>;
+  })}</ul>;
 }
 
 function Placeholder({ title, description }: { title: string; description: string }) {

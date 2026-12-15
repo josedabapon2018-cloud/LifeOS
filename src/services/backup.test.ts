@@ -32,6 +32,17 @@ describe("validación de datos de LifeOS", () => {
     expect(taskSchema.safeParse({ ...validTask, dueDate: "2026-12-31" }).success).toBe(true);
   });
 
+  it("rechaza días duplicados en la frecuencia de un hábito", () => {
+    const result = backupSchema.safeParse({
+      app: "LifeOS", schemaVersion: 1, exportedAt: now,
+      data: { tasks: [], habits: [{
+        id: "8d6b2a11-6a9e-4c51-8d9a-c1d4d0b0f001", name: "Leer", weekdays: [1, 1],
+        createdAt: now, updatedAt: now
+      }], habitEntries: [] }
+    });
+    expect(result.success).toBe(false);
+  });
+
   it("rechaza una versión de respaldo no válida", () => {
     expect(backupSchema.safeParse({
       app: "LifeOS",
