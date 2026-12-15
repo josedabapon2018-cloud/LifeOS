@@ -2,42 +2,54 @@
 
 Última actualización: 2026-12-15
 
-## Estado general
-**Fase actual:** app publicada en GitHub Pages. Tareas y seguimiento básico de hábitos están implementados en el repositorio. El build y las pruebas pasan en CI para la versión anterior; esta nueva iteración debe superar su propio CI. Falta validación en iPhone real.
+## Estado de la auditoría
 
-## Implementado en el repositorio
-- [x] PWA publicada en GitHub Pages.
-- [x] Almacenamiento local con Dexie/IndexedDB.
-- [x] Crear, completar, editar y eliminar tareas.
+- [x] Revisión de la documentación principal.
+- [x] Revisión de la interfaz y estilos actuales.
+- [x] Revisión del esquema de base de datos y servicios principales.
+- [x] Confirmación del CI de main: instalación, tests y build correctos.
+- [x] Confirmación del workflow de GitHub Pages: despliegue correcto.
+- [ ] Validación completa en iPhone real.
+
+## Implementado en el código auditado
+
+- [x] PWA y despliegue en GitHub Pages.
+- [x] Persistencia local Dexie/IndexedDB.
+- [x] Crear, editar, completar y eliminar tareas.
 - [x] Fechas límite, prioridades, búsqueda y filtros de tareas.
-- [x] Respaldos JSON con validación, límites y restauración transaccional.
-- [x] Crear, editar y eliminar hábitos.
-- [x] Programar hábitos por días de la semana.
+- [x] Exportación JSON y restauración validada/transaccional.
+- [x] Crear, editar y eliminar lógicamente hábitos.
+- [x] Programación semanal de hábitos.
 - [x] Registrar y desmarcar cumplimiento diario.
-- [x] Mantener historial de hábitos al eliminarlos lógicamente.
-- [x] Validar frecuencias sin días duplicados.
-
-## Verificado automáticamente
-- [x] CI de la versión anterior: pruebas y build correctos.
-- [ ] CI de la iteración de hábitos.
-- [ ] Pruebas de integración para servicios de tareas, hábitos e IndexedDB.
-
-## Pendiente de verificación en iPhone real
-- [ ] Instalar desde Safari y añadir a pantalla de inicio.
-- [ ] Probar persistencia al cerrar y abrir la PWA.
-- [ ] Probar modo avión y navegación offline.
-- [ ] Probar exportación con hoja de compartir / Guardar en Archivos.
-- [ ] Probar restauración y cancelación de importación.
-- [ ] Revisar contraste, tamaños táctiles y VoiceOver.
-- [ ] Confirmar actualización del service worker.
 
 ## Pendiente de desarrollo
-- [ ] Agenda y eventos.
-- [ ] Objetivos.
-- [ ] Vista de historial y estadísticas de hábitos.
-- [ ] Pruebas de integración de IndexedDB y respaldos.
-- [ ] Generar package-lock.json.
-- [ ] Evaluar cifrado opcional de respaldos.
 
-## Regla de avance
-Distinguir entre implementado, probado automáticamente y probado en iPhone real. No marcar una función como estable solo porque compila.
+- [ ] Refactor incremental de App.tsx y estilos.
+- [ ] package-lock.json generado por npm y verificado en CI.
+- [ ] Modelos y migraciones de las nuevas entidades.
+- [ ] Inicio definitivo y navegación.
+- [ ] Temas oscuro, claro y verde.
+- [ ] Tareas avanzadas: subtareas, dependencias y plantillas.
+- [ ] Agenda con cuatro vistas.
+- [ ] Etiquetas, favoritos, archivo y papelera.
+- [ ] Buscador global.
+- [ ] Historial, reflexiones y estadísticas de hábitos.
+- [ ] Objetivos y proyectos.
+- [ ] Notas y diario.
+- [ ] PIN general e individual.
+- [ ] Diseño e implementación de cifrado.
+- [ ] Respaldos cifrados y avisos.
+
+## Verificación en iPhone pendiente
+
+- [ ] Instalar desde Safari.
+- [ ] Persistencia al cerrar y reabrir.
+- [ ] Modo avión.
+- [ ] Exportar y restaurar desde Archivos.
+- [ ] Cancelación y errores de importación.
+- [ ] VoiceOver, contraste y tamaños táctiles.
+- [ ] Actualización del service worker.
+
+## Regla de estado
+
+Distinguir siempre entre código implementado, pruebas automatizadas aprobadas y pruebas reales en iPhone. No marcar como verificado lo que no se haya probado.

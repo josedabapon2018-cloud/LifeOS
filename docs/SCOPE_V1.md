@@ -1,32 +1,35 @@
-# LifeOS — Alcance de la primera versión
+# LifeOS — Alcance funcional aprobado
 
-## Objetivo
-Entregar una aplicación útil y confiable para organizar tareas, hábitos, eventos y objetivos en un iPhone, con almacenamiento local y recuperación mediante respaldos manuales.
+## Propósito
+Organizador personal minimalista para iPhone. El usuario decide qué registrar y cómo organizarse; la app no intenta dirigir su vida.
 
-## Incluido en la primera versión
-- Inicio con resumen del día.
-- Tareas: crear, editar, completar, prioridad y fecha opcional.
-- Hábitos: frecuencia por días de la semana y registro diario.
-- Calendario: agenda sencilla y eventos básicos.
-- Objetivos: metas simples y progreso comprensible.
-- Configuración: exportar y restaurar respaldos.
-- Funcionamiento offline después de cargar correctamente la aplicación.
+## Plataforma y datos
+- PWA instalable desde Safari.
+- Offline-first.
+- IndexedDB local.
+- Respaldos manuales.
+- Sin cuentas, backend ni sincronización automática.
+- Español, semana desde lunes.
 
-## No incluido inicialmente
-- Cuentas, backend o sincronización automática.
-- Aplicación de escritorio.
-- Recordatorios push.
-- Funciones sociales o intercambio de datos entre integrantes.
-- Estadísticas avanzadas.
-- Inteligencia artificial.
+## Módulos
+- Inicio con accesos rápidos fijos y resumen del día.
+- Tareas con fechas, prioridades, subtareas, estados, repetición, dependencias, etiquetas, favoritos, archivo y papelera.
+- Agenda mensual, semanal, diaria cronológica y próximos eventos.
+- Hábitos con frecuencia, historial, reflexiones opcionales y estadísticas.
+- Objetivos y proyectos con progreso automático basado en tareas.
+- Notas con búsqueda, etiquetas y favoritos.
+- Diario por fecha con preguntas opcionales y protección individual.
+- Buscador global que respeta las secciones bloqueadas.
+- Configuración de temas, accesibilidad, PIN y respaldos.
 
-## Criterios de calidad
-- Los datos deben persistir localmente entre aperturas.
-- Un archivo de respaldo debe validarse antes de restaurar.
-- Una restauración debe ser transaccional y requerir confirmación antes de reemplazar los datos.
-- La aplicación debe explicar que IndexedDB no es un respaldo y puede perderse.
-- La instalación, persistencia, modo offline y flujo de archivos deben probarse en un iPhone real.
-- No se marcará una función como terminada hasta probarla.
+## Apariencia
+Temas oscuro, claro y verde. Estilo minimalista. Información ampliada donde aporte valor. Tamaño de texto ajustable y opción para reducir animaciones.
 
-## Fuera de alcance, pero posible a futuro
-Sincronización multi-dispositivo y cifrado de extremo a extremo requieren decisiones nuevas y no deben introducirse en la primera versión.
+## Privacidad y respaldo
+Protección general y por sección mediante PIN. La implementación debe explicar los límites de un PIN de interfaz y diseñar cifrado real para contenido privado. Respaldos manuales JSON; se aprobaron opciones de contraseña/cifrado, pendientes de diseño seguro.
+
+## No incluido
+Cuentas, backend, sincronización, aplicación de escritorio, funciones sociales y push remoto.
+
+## Calidad
+No considerar terminado un módulo solo porque compila. Requiere pruebas de dominio, persistencia, integración, migraciones y validación real en iPhone.

@@ -1,43 +1,46 @@
 # LifeOS — Registro de decisiones
 
-Este documento registra decisiones que afectan el alcance o la arquitectura. Las propuestas no aprobadas deben identificarse como propuestas.
+Las decisiones vigentes prevalecen sobre propuestas anteriores. Las decisiones reemplazadas se conservan como historial.
 
-## Decisiones confirmadas
+## Confirmadas
 
-### 2026-12-10 — Propósito
-LifeOS será un administrador personal tradicional. Organiza tareas, objetivos, hábitos y eventos ingresados por sus usuarios; no pretende dirigir sus vidas ni convertirse en el centro de otros proyectos.
+### Propósito y usuarios
+LifeOS es un organizador personal tradicional para un grupo pequeño y cerrado. No será un producto público ni comercial. Cada integrante conserva datos independientes. No habrá funciones sociales.
 
-### 2026-12-10 — Alcance de usuarios
-El proyecto permanecerá en un grupo pequeño y cerrado. No se expandirá como producto público ni se comercializará. Cada integrante tendrá sus propios datos independientes.
+### Plataforma y costo
+Solo iPhone mediante PWA instalable desde Safari. Presupuesto objetivo $0. Español y semana desde lunes.
 
-### 2026-12-10 — Privacidad
-Los datos de cada integrante no se compartirán entre usuarios. No habrá funciones sociales.
+### Datos
+Almacenamiento local y respaldos manuales por ahora. Sin cuentas, backend, sincronización automática ni sincronización en segundo plano.
 
-### 2026-12-10 — Diseño
-Diseño Dark Premium, con fondos oscuros, tarjetas grises y acentos azules/violetas.
+### Stack
+React, TypeScript estricto, Vite, vite-plugin-pwa, Dexie, Zod y Vitest.
 
-### 2026-12-13 — Presupuesto
-Objetivo de costo cero. No depender de funciones pagadas.
+### Inicio
+Panel superior minimalista con accesos rápidos fijos; debajo, resumen del día.
 
-### 2026-12-13 — Colaboración
-El usuario mantiene la decisión final. ChatGPT y Claude (plan gratuito) colaboran en planificación, implementación y revisión. GitHub es la fuente oficial. Los cambios deben ser revisables y los asistentes no deben editar simultáneamente los mismos archivos.
+### Agenda
+Vistas mensual, semanal, cronológica diaria y próximos eventos.
 
-### 2026-12-15 — Plataforma
-LifeOS será exclusivamente para iPhone. Se desarrollará como PWA instalable desde Safari. No se construirá una versión de escritorio.
+### Protección
+Protección general y protección individual por sección. Método preferido: PIN. El diseño debe distinguir bloqueo de interfaz y cifrado real de datos.
 
-### 2026-12-15 — Almacenamiento y recuperación
-Por ahora, solo almacenamiento local y respaldos manuales. No habrá cuentas, backend ni sincronización automática. Los respaldos permitirán trasladar o recuperar datos.
+### Apariencia
+Tres temas: oscuro, claro y verde. Diseño minimalista con información ampliada solo donde aporte valor. Tamaño de texto ajustable y opción para reducir animaciones.
 
-### 2026-12-15 — Navegación
-La interfaz utilizará navegación inferior adaptada a iPhone.
+### Funciones adicionales aprobadas
+Favoritos, archivo, papelera, plantillas, progreso automático de proyectos, avisos de respaldo, etiquetas globales, buscador global, accesibilidad, tamaño de texto, preguntas opcionales para el diario, reflexiones opcionales de hábitos y dependencias entre tareas.
 
-### 2026-12-15 — Stack inicial
-Se inicia con React, TypeScript estricto, Vite, vite-plugin-pwa, Dexie, Zod y Vitest. La implementación debe validarse mediante instalación, pruebas y build antes de considerarse estable.
+### Colaboración
+El usuario mantiene la decisión final. ChatGPT y Claude pueden colaborar, pero no deben modificar simultáneamente los mismos archivos. Los cambios se revisan mediante pull requests.
 
-## Propuestas técnicas pendientes
-- iOS 17 como versión mínima: pendiente de validar con los dispositivos reales.
-- Cifrado de respaldos con contraseña: pendiente de diseño y decisión.
-- Tema exclusivamente oscuro: pendiente de confirmación.
+## Pendiente de diseño técnico antes de implementar
 
-## Cómo añadir decisiones
-Registrar fecha, contexto, opciones consideradas, decisión, consecuencias y estado. Si una decisión reemplaza otra, conservar el historial y señalar cuál queda vigente.
+- Flujo de recuperación si se olvida el PIN.
+- Cifrado de datos privados en reposo y búsqueda de contenido cifrado.
+- Formato/versionado de respaldos cifrados.
+- Política de retención de papelera y eliminación de registros relacionados.
+- Requisitos mínimos de iOS y matriz de pruebas de dispositivos.
+
+## Historial
+Las decisiones iniciales de tema exclusivamente oscuro y módulos limitados fueron reemplazadas por las decisiones de apariencia y alcance descritas arriba.

@@ -1,36 +1,54 @@
 # LifeOS — Datos y almacenamiento
 
-## Decisión vigente
-La primera etapa utiliza almacenamiento local en IndexedDB mediante Dexie. No hay cuentas, backend ni sincronización automática. Cada instalación mantiene su propia base de datos.
+## Estado vigente
 
-## Entidades
-- **Task:** id, title, notes opcional, dueDate opcional, priority, completed, createdAt, updatedAt y deletedAt opcional.
-- **Habit:** id, name, weekdays, createdAt, updatedAt y deletedAt opcional.
-- **HabitEntry:** id, habitId, date, completed, createdAt y updatedAt.
-- **CalendarEvent, Goal y preferencias:** pendientes de diseño e implementación.
+Dexie sobre IndexedDB local. No hay backend, cuentas ni sincronización automática. Los datos de cada instalación son independientes.
 
-## Hábitos
-- weekdays utiliza los valores de JavaScript: 0 domingo, 1 lunes, ..., 6 sábado.
-- La interfaz muestra la semana desde lunes, pero conserva esos valores internos.
-- HabitEntry.date usa fecha local YYYY-MM-DD.
-- El índice compuesto [habitId+date] evita más de un registro diario por hábito.
-- El borrado de un hábito es lógico para conservar la relación con el historial y los respaldos.
+## Entidades existentes
 
-## Identificadores y fechas
+- **Task:** tarea, fecha límite, prioridad, estado y metadatos de auditoría.
+- **Habit:** nombre, días programados y metadatos.
+- **HabitEntry:** registro por hábito y fecha, con índice compuesto [habitId+date].
+
+Los esquemas exactos implementados en `src/domain/` y `src/database/` son la fuente de verdad del código actual.
+
+## Modelo objetivo
+
+| Entidad | Propósito |
+|---|---|
+| Task | Tareas, subtareas y dependencias |
+| Habit | Definición de hábitos |
+| HabitEntry | Historial diario |
+| CalendarEvent | Eventos con hora opcional |
+| Goal | Objetivos |
+| Project | Proyectos y tareas relacionadas |
+| Note | Notas |
+| JournalEntry | Diario privado |
+| Tag | Etiquetas compartidas |
+| Template | Plantillas |
+| UserPreference | Apariencia y preferencias |
+| SecuritySettings | Parámetros de protección, nunca secretos en claro |
+| BackupMetadata | Metadatos locales del último respaldo |
+
+Este modelo es objetivo, no una afirmación de que todas las tablas ya existan. Antes de implementarlo se revisarán cardinalidades, índices y reglas de borrado.
+
+## Fechas e identificadores
+
 - UUID para identificadores.
-- Instantes de auditoría en ISO 8601 UTC.
-- Fechas de día como YYYY-MM-DD, sin convertirlas en instantes UTC.
-- Los esquemas validan formato y rangos.
+- Timestamps de creación/modificación en UTC.
+- Fechas de día en formato local YYYY-MM-DD.
+- Los hábitos usan los valores JavaScript 0 domingo a 6 sábado; la interfaz presenta lunes primero.
 
-## Versionado
-La base local declara DATABASE_VERSION en src/database/db.ts. Toda modificación estructural futura debe incrementar la versión y definir una migración compatible. El respaldo declara schemaVersion independiente.
+## Migraciones
+
+Toda modificación estructural incrementa la versión Dexie y define una migración compatible. Las migraciones deben:
+1. Preservar tareas, hábitos y registros existentes.
+2. Ser deterministas e idempotentes cuando sea posible.
+3. Tener pruebas con fixtures de la versión anterior.
+4. Evitar limpiar la base como estrategia de actualización.
 
 ## Respaldos
-- Exportar tareas, hábitos y registros a JSON versionado.
-- Validar estructura, fechas, límites y relaciones antes de restaurar.
-- Restaurar dentro de una transacción para evitar estados parciales.
-- La restauración reemplaza el contenido local después de confirmación explícita.
-- La exportación actual no cifra el archivo.
-- No guardar respaldos reales en Git ni enviarlos a asistentes.
 
-La experiencia de descarga/guardado debe probarse en iOS.
+El formato JSON tendrá una versión propia, validación completa y restauración transaccional. La exportación actual no está cifrada. El cifrado de respaldo debe usar criptografía autenticada y parámetros versionados; nunca implementar cifrado casero.
+
+La restauración requiere confirmación explícita y no debe modificar la base si la validación falla.
