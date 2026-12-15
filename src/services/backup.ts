@@ -23,7 +23,7 @@ export async function downloadBackup(): Promise<void> {
   document.body.append(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export async function restoreBackup(file: File): Promise<void> {
