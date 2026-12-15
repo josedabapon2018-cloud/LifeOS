@@ -42,20 +42,47 @@ export const habitEntrySchema = z.object({
   updatedAt: isoDateTime
 });
 
+export const calendarEventSchema = z.object({
+  id: z.string().uuid(),
+  title: z.string().trim().min(1).max(160),
+  startDate: localDate,
+  startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
+  endDate: localDate.optional(),
+  endTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
+  location: z.string().max(180).optional(),
+  description: z.string().max(2000).optional(),
+  recurrence: z.enum(["none", "daily", "weekly", "monthly", "yearly"]).default("none"),
+  createdAt: isoDateTime,
+  updatedAt: isoDateTime,
+  deletedAt: isoDateTime.optional()
+}).superRefine((event, context) => {
+  if (event.endDate && event.endDate < event.startDate) {
+    context.addIssue({ code: "custom", path: ["endDate"], message: "El fin no puede ser anterior al inicio." });
+  }
+  if (event.endDate === event.startDate && event.startTime && event.endTime &&
+      event.endTime < event.startTime) {
+    context.addIssue({ code: "custom", path: ["endTime"], message: "La hora de fin debe ser posterior al inicio." });
+  }
+});
+
+const backupDataSchema = z.object({
+  tasks: z.array(taskSchema).max(10000),
+  habits: z.array(habitSchema).max(2000),
+  habitEntries: z.array(habitEntrySchema).max(50000),
+  events: z.array(calendarEventSchema).max(20000).default([])
+});
+
 export const backupSchema = z.object({
   app: z.literal("LifeOS"),
-  schemaVersion: z.number().int().positive(),
+  schemaVersion: z.union([z.literal(1), z.literal(2)]),
   exportedAt: isoDateTime,
-  data: z.object({
-    tasks: z.array(taskSchema).max(10000),
-    habits: z.array(habitSchema).max(2000),
-    habitEntries: z.array(habitEntrySchema).max(50000)
-  })
+  data: backupDataSchema
 }).superRefine((backup, context) => {
   const collections = [
     ["tasks", backup.data.tasks],
     ["habits", backup.data.habits],
-    ["habitEntries", backup.data.habitEntries]
+    ["habitEntries", backup.data.habitEntries],
+    ["events", backup.data.events]
   ] as const;
 
   for (const [name, records] of collections) {
@@ -87,4 +114,5 @@ export const backupSchema = z.object({
 export type Task = z.infer<typeof taskSchema>;
 export type Habit = z.infer<typeof habitSchema>;
 export type HabitEntry = z.infer<typeof habitEntrySchema>;
+export type CalendarEvent = z.infer<typeof calendarEventSchema>;
 export type Backup = z.infer<typeof backupSchema>;
