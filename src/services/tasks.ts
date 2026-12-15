@@ -1,19 +1,20 @@
 import { db } from "../database/db";
 import { taskSchema, type Task } from "../domain/schemas";
 
-export type TaskChanges = Partial<Pick<Task, "title" | "priority" | "dueDate" | "parentId" | "dependsOn" | "tags" | "favorite">> & Pick<Task, "title" | "priority">;
+export type TaskChanges = Partial<Pick<Task, "title" | "priority" | "dueDate" | "parentId" | "projectId" | "dependsOn" | "tags" | "favorite">> & Pick<Task, "title" | "priority">;
 
 export async function createTask(title: string, options: {
-  dueDate?: string; priority?: Task["priority"]; parentId?: string; dependsOn?: string[]; tags?: string[];
+  dueDate?: string; priority?: Task["priority"]; parentId?: string; projectId?: string; dependsOn?: string[]; tags?: string[];
 } = {}): Promise<Task> {
   const now = new Date().toISOString();
   if (options.parentId) {
     const parent = await db.tasks.get(options.parentId);
     if (!parent || parent.deletedAt || parent.archivedAt) throw new Error("La tarea padre no está disponible.");
   }
+  if (options.projectId && !(await db.projects.get(options.projectId))) throw new Error("El proyecto no existe.");
   const task = taskSchema.parse({
     id: crypto.randomUUID(), title, dueDate: options.dueDate, priority: options.priority ?? "medium",
-    parentId: options.parentId, dependsOn: options.dependsOn ?? [], tags: options.tags ?? [],
+    parentId: options.parentId, projectId: options.projectId, dependsOn: options.dependsOn ?? [], tags: options.tags ?? [],
     favorite: false, completed: false, createdAt: now, updatedAt: now
   });
   await assertValidRelations(task);
@@ -51,6 +52,7 @@ async function assertValidRelations(candidate: Task): Promise<void> {
 
 export async function updateTask(task: Task, changes: TaskChanges): Promise<void> {
   const updated = taskSchema.parse({ ...task, ...changes, updatedAt: new Date().toISOString() });
+  if (updated.projectId && !(await db.projects.get(updated.projectId))) throw new Error("El proyecto no existe.");
   await assertValidRelations(updated);
   await db.tasks.put(updated);
 }

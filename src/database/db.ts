@@ -1,8 +1,8 @@
 import Dexie, { type EntityTable } from "dexie";
-import type { CalendarEvent, Habit, HabitEntry, JournalEntry, Note, Task } from "../domain/schemas";
+import type { CalendarEvent, Goal, Habit, HabitEntry, JournalEntry, Note, Project, Task } from "../domain/schemas";
 
 export const DATABASE_NAME = "lifeos-local";
-export const DATABASE_VERSION = 4;
+export const DATABASE_VERSION = 5;
 
 class LifeOSDatabase extends Dexie {
   tasks!: EntityTable<Task, "id">;
@@ -11,6 +11,8 @@ class LifeOSDatabase extends Dexie {
   events!: EntityTable<CalendarEvent, "id">;
   notes!: EntityTable<Note, "id">;
   journalEntries!: EntityTable<JournalEntry, "id">;
+  goals!: EntityTable<Goal, "id">;
+  projects!: EntityTable<Project, "id">;
 
   constructor() {
     super(DATABASE_NAME);
@@ -46,6 +48,16 @@ class LifeOSDatabase extends Dexie {
         task.tags ??= [];
         task.favorite ??= false;
       });
+    });
+    this.version(5).stores({
+      tasks: "id, dueDate, completed, updatedAt, deletedAt, archivedAt, favorite, parentId, projectId, *tags",
+      habits: "id, name, updatedAt, deletedAt",
+      habitEntries: "id, [habitId+date], habitId, date, updatedAt",
+      events: "id, startDate, updatedAt, deletedAt",
+      notes: "id, title, favorite, updatedAt, archivedAt, deletedAt",
+      journalEntries: "id, &date, updatedAt",
+      goals: "id, title, targetDate, updatedAt, deletedAt",
+      projects: "id, title, goalId, updatedAt, archivedAt, deletedAt"
     });
   }
 }
