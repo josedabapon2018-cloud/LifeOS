@@ -40,6 +40,12 @@ class LifeOSDatabase extends Dexie {
       events: "id, startDate, updatedAt, deletedAt",
       notes: "id, title, favorite, updatedAt, archivedAt, deletedAt",
       journalEntries: "id, &date, updatedAt"
+    }).upgrade(async (transaction) => {
+      await transaction.table("tasks").toCollection().modify((task) => {
+        task.dependsOn ??= [];
+        task.tags ??= [];
+        task.favorite ??= false;
+      });
     });
   }
 }
