@@ -5,7 +5,7 @@ import {
   Pencil, Plus, Search, Settings2, Sparkles, Trash2, X
 } from "lucide-react";
 import { db, requestPersistentStorage } from "./database/db";
-import type { CalendarEvent, Habit, HabitEntry, JournalEntry, Note, Task } from "./domain/schemas";
+import type { CalendarEvent, Goal, Habit, HabitEntry, JournalEntry, Note, Task } from "./domain/schemas";
 import { downloadBackup, restoreBackup } from "./services/backup";
 import { archiveTask, createTask, deleteTask, listDeletedTasks, purgeExpiredTasks, restoreTask, toggleFavoriteTask, toggleTask, unarchiveTask, updateTask } from "./services/tasks";
 import { createHabit, deleteHabit, toggleHabitEntry, updateHabit } from "./services/habits";
@@ -13,8 +13,9 @@ import { createCalendarEvent, deleteCalendarEvent, listCalendarEvents, updateCal
 import { loadPreferences, savePreferences, type Preferences } from "./services/preferences";
 import { archiveNote, createNote, deleteNote, updateNote } from "./services/notes";
 import { listJournalEntries, saveJournalEntry } from "./services/journal";
+import { createGoal, createProject, listGoals, listProjectSummaries, type ProjectSummary } from "./services/projects";
 
-type Tab = "home" | "tasks" | "calendar" | "habits" | "settings" | "notes" | "journal";
+type Tab = "home" | "tasks" | "calendar" | "habits" | "settings" | "notes" | "journal" | "projects";
 type TaskFilter = "all" | "pending" | "completed" | "archived";
 type Priority = Task["priority"];
 type CalendarView = "month" | "week" | "day" | "upcoming";
@@ -111,6 +112,15 @@ export default function App() {
   const [taskTags, setTaskTags] = useState("");
   const [taskParentId, setTaskParentId] = useState("");
   const [taskDependencies, setTaskDependencies] = useState<string[]>([]);
+  const [taskProjectId, setTaskProjectId] = useState("");
+  const [projects, setProjects] = useState<ProjectSummary[]>([]);
+  const [goals, setGoals] = useState<Goal[]>([]);
+  const [projectTitle, setProjectTitle] = useState("");
+  const [projectDescription, setProjectDescription] = useState("");
+  const [projectGoalId, setProjectGoalId] = useState("");
+  const [goalTitle, setGoalTitle] = useState("");
+  const [goalDescription, setGoalDescription] = useState("");
+  const [goalDate, setGoalDate] = useState("");
   const [deletedTasks, setDeletedTasks] = useState<Task[]>([]);
   const [filter, setFilter] = useState<TaskFilter>("all");
   const [search, setSearch] = useState("");
@@ -152,6 +162,10 @@ export default function App() {
   }
 
   async function refreshDeleted() { setDeletedTasks(await listDeletedTasks()); }
+  async function refreshProjects() {
+    const [items, goalItems] = await Promise.all([listProjectSummaries(), listGoals()]);
+    setProjects(items); setGoals(goalItems);
+  }
 
   async function refreshEvents() {
     setEvents(await listCalendarEvents());
@@ -189,6 +203,7 @@ export default function App() {
     void refreshEvents().catch(() => setMessage("No se pudieron cargar tus eventos."));
     void refreshNotes().catch(() => setMessage("No se pudieron cargar tus notas."));
     void refreshJournal().catch(() => setMessage("No se pudo cargar tu diario."));
+    void refreshProjects().catch(() => setMessage("No se pudieron cargar tus proyectos."));
     void requestPersistentStorage();
   }, []);
 
@@ -211,6 +226,7 @@ export default function App() {
     setTaskTags("");
     setTaskParentId("");
     setTaskDependencies([]);
+    setTaskProjectId("");
     setEditingId(null);
   }
 
@@ -221,6 +237,7 @@ export default function App() {
     setTaskTags(task.tags.join(", "));
     setTaskParentId(task.parentId ?? "");
     setTaskDependencies(task.dependsOn);
+    setTaskProjectId(task.projectId ?? "");
     setEditingId(task.id);
     setTab("tasks");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -235,14 +252,15 @@ export default function App() {
       if (editingId) {
         const current = tasks.find((task) => task.id === editingId);
         if (!current) throw new Error("La tarea ya no existe.");
-        await updateTask(current, { title: cleanTitle, dueDate: dueDate || undefined, priority, tags: [...new Set(taskTags.split(",").map((tag) => tag.trim()).filter(Boolean))], parentId: taskParentId || undefined, dependsOn: taskDependencies });
+        await updateTask(current, { title: cleanTitle, dueDate: dueDate || undefined, priority, tags: [...new Set(taskTags.split(",").map((tag) => tag.trim()).filter(Boolean))], parentId: taskParentId || undefined, projectId: taskProjectId || undefined, dependsOn: taskDependencies });
         setMessage("Cambios guardados.");
       } else {
-        await createTask(cleanTitle, { dueDate: dueDate || undefined, priority, tags: [...new Set(taskTags.split(",").map((tag) => tag.trim()).filter(Boolean))], parentId: taskParentId || undefined, dependsOn: taskDependencies });
+        await createTask(cleanTitle, { dueDate: dueDate || undefined, priority, tags: [...new Set(taskTags.split(",").map((tag) => tag.trim()).filter(Boolean))], parentId: taskParentId || undefined, projectId: taskProjectId || undefined, dependsOn: taskDependencies });
         setMessage("Tarea guardada en este iPhone.");
       }
       resetTaskForm();
       await refreshTasks();
+      await refreshProjects();
     } catch {
       setMessage("No se pudo guardar la tarea. Inténtalo otra vez.");
     } finally {
@@ -262,6 +280,7 @@ export default function App() {
     try {
       await toggleTask(task);
       await refreshTasks();
+      await refreshProjects();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "No se pudo actualizar la tarea.");
     }
@@ -273,6 +292,7 @@ export default function App() {
       await deleteTask(task);
       await refreshTasks();
       await refreshDeleted();
+      await refreshProjects();
       if (editingId === task.id) resetTaskForm();
       setMessage("Tarea eliminada.");
     } catch {
@@ -421,6 +441,7 @@ export default function App() {
       await refreshNotes();
       await refreshJournal();
       await refreshDeleted();
+      await refreshProjects();
       resetTaskForm();
       resetHabitForm();
       setMessage("Respaldo restaurado correctamente.");
@@ -497,6 +518,7 @@ export default function App() {
           <label>Prioridad<select value={priority} onChange={(event) => setPriority(event.target.value as Priority)}><option value="low">Baja</option><option value="medium">Media</option><option value="high">Alta</option></select></label>
           <label>Etiquetas<input value={taskTags} onChange={(e) => setTaskTags(e.target.value)} placeholder="estudio, personal" /></label>
           <label>Subtarea de<select value={taskParentId} onChange={(e) => setTaskParentId(e.target.value)}><option value="">Ninguna (tarea principal)</option>{tasks.filter((item) => !item.deletedAt && !item.archivedAt && item.id !== editingId).map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
+          <label>Proyecto<select value={taskProjectId} onChange={(e) => setTaskProjectId(e.target.value)}><option value="">Sin proyecto</option>{projects.map(({project})=><option key={project.id} value={project.id}>{project.title}</option>)}</select></label>
           <label>Depende de<select multiple value={taskDependencies} onChange={(e) => setTaskDependencies(Array.from(e.target.selectedOptions, (option) => option.value))}>{tasks.filter((item) => !item.deletedAt && !item.archivedAt && item.id !== editingId).map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
         </div>
         {editingId && <button className="cancel-edit" onClick={resetTaskForm}><X size={14} /> Cancelar edición</button>}
@@ -579,6 +601,26 @@ export default function App() {
         <div className="section-title"><h2>Tu seguimiento</h2><span className="muted small-count">{todayEntries.filter((entry) => entry.completed).length}/{habits.filter((habit) => habit.weekdays.includes(new Date().getDay())).length} hoy</span></div>
         <HabitList habits={habits} entries={todayEntries} onToggle={markHabitToday} onEdit={beginEditHabit} onDelete={removeHabit} />
       </>}
+      {tab === "projects" && <>
+        <p className="eyebrow">PLANIFICACIÓN A LARGO PLAZO</p><h1>Objetivos y proyectos<span>.</span></h1>
+        <p className="muted intro">Divide lo que quieres lograr en proyectos y tareas concretas.</p>
+        <form className="writing-form" onSubmit={async (e)=>{e.preventDefault();if(!goalTitle.trim()||busy)return;setBusy(true);try{await createGoal(goalTitle,goalDescription,goalDate);setGoalTitle("");setGoalDescription("");setGoalDate("");await refreshProjects();setMessage("Objetivo creado.");}catch{setMessage("No se pudo crear el objetivo.");}finally{setBusy(false);}}}>
+          <h2>Nuevo objetivo</h2><label>Nombre<input value={goalTitle} onChange={(e)=>setGoalTitle(e.target.value)} maxLength={160} required placeholder="¿Qué quieres conseguir?" /></label>
+          <label>Descripción<textarea value={goalDescription} onChange={(e)=>setGoalDescription(e.target.value)} maxLength={2000} rows={2} /></label>
+          <label>Fecha objetivo<input type="date" value={goalDate} onChange={(e)=>setGoalDate(e.target.value)} /></label>
+          <button className="primary" type="submit" disabled={!goalTitle.trim()||busy}>Crear objetivo</button>
+        </form>
+        <form className="writing-form" onSubmit={async (e)=>{e.preventDefault();if(!projectTitle.trim()||busy)return;setBusy(true);try{await createProject(projectTitle,projectDescription,projectGoalId||undefined);setProjectTitle("");setProjectDescription("");setProjectGoalId("");await refreshProjects();setMessage("Proyecto creado.");}catch(error){setMessage(error instanceof Error?error.message:"No se pudo crear el proyecto.");}finally{setBusy(false);}}}>
+          <h2>Nuevo proyecto</h2><label>Nombre<input value={projectTitle} onChange={(e)=>setProjectTitle(e.target.value)} maxLength={160} required placeholder="Nombre del proyecto" /></label>
+          <label>Descripción<textarea value={projectDescription} onChange={(e)=>setProjectDescription(e.target.value)} maxLength={2000} rows={2} /></label>
+          <label>Vincular a objetivo<select value={projectGoalId} onChange={(e)=>setProjectGoalId(e.target.value)}><option value="">Sin objetivo</option>{goals.map((goal)=><option key={goal.id} value={goal.id}>{goal.title}</option>)}</select></label>
+          <button className="primary" type="submit" disabled={!projectTitle.trim()||busy}>Crear proyecto</button>
+        </form>
+        <div className="section-title"><h2>Proyectos activos</h2><span className="muted small-count">{projects.length}</span></div>
+        {!projects.length?<div className="empty">Todavía no tienes proyectos.</div>:<ul className="note-list">{projects.map(({project,totalTasks,completedTasks,progress})=><li className="note-card" key={project.id}><b>{project.title}</b><p>{project.description||"Sin descripción"}</p>{project.goalId&&<small>Objetivo: {goals.find((g)=>g.id===project.goalId)?.title??"No disponible"}</small>}<div className="progress-track"><span style={{width:progress+"%"}} /></div><small>{completedTasks} de {totalTasks} tareas · {progress}% completado</small></li>)}</ul>}
+        <div className="section-title"><h2>Objetivos</h2></div>
+        {!goals.length?<div className="empty">Crea un objetivo para darle dirección a tus proyectos.</div>:<ul className="note-list">{goals.map((goal)=><li className="note-card" key={goal.id}><b>{goal.title}</b><p>{goal.description||"Sin descripción"}{goal.targetDate?" · Fecha: "+goal.targetDate:""}</p><small>{projects.filter((p)=>p.project.goalId===goal.id).length} proyectos vinculados</small></li>)}</ul>}
+      </>}
       {tab === "notes" && <>
         <p className="eyebrow">IDEAS Y REFERENCIAS</p><h1>Mis notas<span>.</span></h1>
         <p className="muted intro">Apunta ideas y guárdalas en este dispositivo.</p>
@@ -611,7 +653,7 @@ export default function App() {
           {!deletedTasks.length ? <p className="muted">No hay tareas en la papelera.</p> : deletedTasks.map((task) => <div className="trash-row" key={task.id}><span>{task.title}</span><button onClick={() => void restoreDeletedTask(task)}>Restaurar</button></div>)}
         </section>
         <section className="preferences-panel" aria-labelledby="appearance-title">
-          <h2>Espacios personales</h2><div className="personal-links"><button onClick={() => setTab("notes")}>Abrir notas</button><button onClick={() => setTab("journal")}>Abrir diario</button></div>
+          <h2>Espacios personales</h2><div className="personal-links"><button onClick={() => setTab("notes")}>Abrir notas</button><button onClick={() => setTab("journal")}>Abrir diario</button><button onClick={() => setTab("projects")}>Objetivos y proyectos</button></div>
           <h2 id="appearance-title">Apariencia y accesibilidad</h2>
           <label className="preference-row">Tema
             <select value={preferences.theme} onChange={(event) => setPreferences((current) => ({ ...current, theme: event.target.value as Preferences["theme"] }))}>
@@ -637,7 +679,7 @@ export default function App() {
       <NavButton active={tab === "tasks"} label="Tareas" onClick={() => setTab("tasks")}><ClipboardList /></NavButton>
       <NavButton active={tab === "calendar"} label="Agenda" onClick={() => setTab("calendar")}><CalendarDays /></NavButton>
       <NavButton active={tab === "habits"} label="Hábitos" onClick={() => setTab("habits")}><Sparkles /></NavButton>
-      <NavButton active={["settings","notes","journal"].includes(tab)} label="Más" onClick={() => setTab("settings")}><Settings2 /></NavButton>
+      <NavButton active={["settings","notes","journal","projects"].includes(tab)} label="Más" onClick={() => setTab("settings")}><Settings2 /></NavButton>
     </nav>
   </div>;
 }

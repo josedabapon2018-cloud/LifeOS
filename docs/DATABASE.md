@@ -9,6 +9,7 @@ Dexie sobre IndexedDB local. No hay backend, cuentas ni sincronización automát
 - **Task:** tarea, fecha límite, prioridad, subtarea, dependencias, etiquetas, favorito, archivo, estado y metadatos de auditoría.
 - **Habit:** nombre, días programados y metadatos.
 - **HabitEntry:** registro por hábito y fecha, con índice compuesto [habitId+date].
+- **Goal / Project:** objetivos y proyectos locales; el avance de cada proyecto se calcula a partir de sus tareas activas completadas.
 
 Los esquemas exactos implementados en `src/domain/` y `src/database/` son la fuente de verdad del código actual.
 
@@ -20,8 +21,8 @@ Los esquemas exactos implementados en `src/domain/` y `src/database/` son la fue
 | Habit | Definición de hábitos |
 | HabitEntry | Historial diario |
 | CalendarEvent | Eventos con hora opcional |
-| Goal | Objetivos |
-| Project | Proyectos y tareas relacionadas |
+| Goal | Objetivos persistentes con fecha objetivo. |
+| Project | Proyectos vinculados a objetivos; progreso derivado de tareas. |
 | Note | Notas |
 | JournalEntry | Diario privado |
 | Tag | Etiquetas compartidas |

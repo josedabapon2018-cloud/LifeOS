@@ -19,6 +19,7 @@ export const taskSchema = z.object({
   priority: z.enum(["low", "medium", "high"]),
   completed: z.boolean(),
   parentId: z.string().uuid().optional(),
+  projectId: z.string().uuid().optional(),
   dependsOn: z.array(z.string().uuid()).max(100).default([]),
   tags: z.array(z.string().trim().min(1).max(32)).max(20).default([]),
   favorite: z.boolean().default(false),
@@ -26,6 +27,17 @@ export const taskSchema = z.object({
   updatedAt: isoDateTime,
   archivedAt: isoDateTime.optional(),
   deletedAt: isoDateTime.optional()
+});
+
+export const goalSchema = z.object({
+  id: z.string().uuid(), title: z.string().trim().min(1).max(160),
+  description: z.string().max(2000).optional(), targetDate: localDate.optional(),
+  createdAt: isoDateTime, updatedAt: isoDateTime, completedAt: isoDateTime.optional(), deletedAt: isoDateTime.optional()
+});
+export const projectSchema = z.object({
+  id: z.string().uuid(), title: z.string().trim().min(1).max(160),
+  description: z.string().max(2000).optional(), goalId: z.string().uuid().optional(),
+  createdAt: isoDateTime, updatedAt: isoDateTime, archivedAt: isoDateTime.optional(), deletedAt: isoDateTime.optional()
 });
 
 export const habitSchema = z.object({
@@ -87,12 +99,14 @@ const backupDataSchema = z.object({
   habitEntries: z.array(habitEntrySchema).max(50000),
   events: z.array(calendarEventSchema).max(20000).default([]),
   notes: z.array(noteSchema).max(20000).default([]),
-  journalEntries: z.array(journalEntrySchema).max(10000).default([])
+  journalEntries: z.array(journalEntrySchema).max(10000).default([]),
+  goals: z.array(goalSchema).max(2000).default([]),
+  projects: z.array(projectSchema).max(5000).default([])
 });
 
 export const backupSchema = z.object({
   app: z.literal("LifeOS"),
-  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
   exportedAt: isoDateTime,
   data: backupDataSchema
 }).superRefine((backup, context) => {
@@ -100,7 +114,8 @@ export const backupSchema = z.object({
     ["tasks", backup.data.tasks],
     ["habits", backup.data.habits],
     ["habitEntries", backup.data.habitEntries],
-    ["events", backup.data.events], ["notes", backup.data.notes], ["journalEntries", backup.data.journalEntries]
+    ["events", backup.data.events], ["notes", backup.data.notes], ["journalEntries", backup.data.journalEntries],
+    ["goals", backup.data.goals], ["projects", backup.data.projects]
   ] as const;
 
   for (const [name, records] of collections) {
@@ -116,6 +131,15 @@ export const backupSchema = z.object({
       seen.add(record.id);
     });
   }
+
+  const goalIds = new Set(backup.data.goals.map((goal) => goal.id));
+  const projectIds = new Set(backup.data.projects.map((project) => project.id));
+  backup.data.projects.forEach((project, index) => {
+    if (project.goalId && !goalIds.has(project.goalId)) context.addIssue({ code: "custom", path: ["data", "projects", index, "goalId"], message: "El proyecto apunta a un objetivo inexistente." });
+  });
+  backup.data.tasks.forEach((task, index) => {
+    if (task.projectId && !projectIds.has(task.projectId)) context.addIssue({ code: "custom", path: ["data", "tasks", index, "projectId"], message: "La tarea apunta a un proyecto inexistente." });
+  });
 
   const taskIds = new Set(backup.data.tasks.map((task) => task.id));
   const taskMap = new Map(backup.data.tasks.map((task) => [task.id, task]));
@@ -174,4 +198,6 @@ export type HabitEntry = z.infer<typeof habitEntrySchema>;
 export type CalendarEvent = z.infer<typeof calendarEventSchema>;
 export type Note = z.infer<typeof noteSchema>;
 export type JournalEntry = z.infer<typeof journalEntrySchema>;
+export type Goal = z.infer<typeof goalSchema>;
+export type Project = z.infer<typeof projectSchema>;
 export type Backup = z.infer<typeof backupSchema>;
