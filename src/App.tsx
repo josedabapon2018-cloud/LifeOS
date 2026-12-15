@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { FormEvent, ChangeEvent } from "react";
+import type { FormEvent, ChangeEvent, ReactNode } from "react";
 import { ArrowDownToLine, CalendarDays, Check, Circle, ClipboardList, House, Plus, Settings2, Sparkles } from "lucide-react";
 import { db, requestPersistentStorage } from "./database/db";
 import type { Task } from "./domain/schemas";
@@ -110,7 +110,7 @@ export default function App() {
   </div>;
 }
 
-function NavButton({ active, label, onClick, children }: { active: boolean; label: string; onClick: () => void; children: React.ReactNode }) {
+function NavButton({ active, label, onClick, children }: { active: boolean; label: string; onClick: () => void; children: ReactNode }) {
   return <button className={active ? "nav-button active" : "nav-button"} onClick={onClick}>{children}<span>{label}</span></button>;
 }
 
