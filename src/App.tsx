@@ -5,15 +5,17 @@ import {
   Pencil, Plus, Search, Settings2, Sparkles, Trash2, X
 } from "lucide-react";
 import { db, requestPersistentStorage } from "./database/db";
-import type { Habit, HabitEntry, Task } from "./domain/schemas";
+import type { CalendarEvent, Habit, HabitEntry, Task } from "./domain/schemas";
 import { downloadBackup, restoreBackup } from "./services/backup";
 import { createTask, deleteTask, toggleTask, updateTask } from "./services/tasks";
 import { createHabit, deleteHabit, toggleHabitEntry, updateHabit } from "./services/habits";
+import { createCalendarEvent, deleteCalendarEvent, listCalendarEvents, updateCalendarEvent } from "./services/calendar";
 import { loadPreferences, savePreferences, type Preferences } from "./services/preferences";
 
 type Tab = "home" | "tasks" | "calendar" | "habits" | "settings";
 type TaskFilter = "all" | "pending" | "completed";
 type Priority = Task["priority"];
+type CalendarView = "month" | "week" | "day" | "upcoming";
 
 const WEEKDAYS = [
   { value: 1, label: "L" }, { value: 2, label: "M" }, { value: 3, label: "X" },
@@ -25,6 +27,36 @@ function localDateISO(): string {
   const now = new Date();
   const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
   return local.toISOString().slice(0, 10);
+}
+
+function addDays(value: string, amount: number): string {
+  const date = new Date(value + "T12:00:00");
+  date.setDate(date.getDate() + amount);
+  return localDateFromDate(date);
+}
+
+function localDateFromDate(date: Date): string {
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 10);
+}
+
+function monthGrid(value: string): string[] {
+  const date = new Date(value + "T12:00:00");
+  date.setDate(1);
+  const offset = (date.getDay() + 6) % 7;
+  const first = addDays(localDateFromDate(date), -offset);
+  return Array.from({ length: 42 }, (_, index) => addDays(first, index));
+}
+
+function eventOccursOn(event: CalendarEvent, date: string): boolean {
+  if (event.deletedAt || date < event.startDate) return false;
+  if (event.recurrence === "none") return date === event.startDate;
+  const start = new Date(event.startDate + "T12:00:00");
+  const current = new Date(date + "T12:00:00");
+  if (event.recurrence === "daily") return true;
+  if (event.recurrence === "weekly") return start.getDay() === current.getDay();
+  if (event.recurrence === "monthly") return start.getDate() === current.getDate();
+  return start.getMonth() === current.getMonth() && start.getDate() === current.getDate();
 }
 
 function dateLabel(): string {
@@ -56,6 +88,18 @@ export default function App() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [calendarView, setCalendarView] = useState<CalendarView>("month");
+  const [selectedDate, setSelectedDate] = useState(localDateISO());
+  const [eventTitle, setEventTitle] = useState("");
+  const [eventStartDate, setEventStartDate] = useState(localDateISO());
+  const [eventStartTime, setEventStartTime] = useState("");
+  const [eventEndDate, setEventEndDate] = useState("");
+  const [eventEndTime, setEventEndTime] = useState("");
+  const [eventLocation, setEventLocation] = useState("");
+  const [eventDescription, setEventDescription] = useState("");
+  const [eventRecurrence, setEventRecurrence] = useState<CalendarEvent["recurrence"]>("none");
+  const [editingEventId, setEditingEventId] = useState<string | null>(null);
 
   async function refreshTasks() {
     const items = await db.tasks.filter((task) => !task.deletedAt).toArray();
@@ -67,6 +111,10 @@ export default function App() {
       return b.createdAt.localeCompare(a.createdAt);
     });
     setTasks(items);
+  }
+
+  async function refreshEvents() {
+    setEvents(await listCalendarEvents());
   }
 
   async function refreshHabits() {
@@ -87,6 +135,7 @@ export default function App() {
   useEffect(() => {
     void refreshTasks().catch(() => setMessage("No se pudieron cargar tus tareas."));
     void refreshHabits().catch(() => setMessage("No se pudieron cargar tus hábitos."));
+    void refreshEvents().catch(() => setMessage("No se pudieron cargar tus eventos."));
     void requestPersistentStorage();
   }, []);
 
@@ -157,6 +206,77 @@ export default function App() {
       setMessage("Tarea eliminada.");
     } catch {
       setMessage("No se pudo eliminar la tarea.");
+    }
+  }
+
+  function resetEventForm() {
+    setEventTitle("");
+    setEventStartDate(selectedDate);
+    setEventStartTime("");
+    setEventEndDate("");
+    setEventEndTime("");
+    setEventLocation("");
+    setEventDescription("");
+    setEventRecurrence("none");
+    setEditingEventId(null);
+  }
+
+  async function saveCalendarEvent(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!eventTitle.trim() || !eventStartDate || busy) return;
+    setBusy(true);
+    try {
+      const changes = {
+        title: eventTitle.trim(),
+        startDate: eventStartDate,
+        startTime: eventStartTime || undefined,
+        endDate: eventEndDate || undefined,
+        endTime: eventEndTime || undefined,
+        location: eventLocation.trim() || undefined,
+        description: eventDescription.trim() || undefined,
+        recurrence: eventRecurrence
+      };
+      if (editingEventId) {
+        const current = events.find((item) => item.id === editingEventId);
+        if (!current) throw new Error("El evento ya no existe.");
+        await updateCalendarEvent(current, changes);
+        setMessage("Evento actualizado.");
+      } else {
+        await createCalendarEvent(changes);
+        setMessage("Evento guardado en este dispositivo.");
+      }
+      setSelectedDate(eventStartDate);
+      resetEventForm();
+      await refreshEvents();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "No se pudo guardar el evento.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function beginEditEvent(event: CalendarEvent) {
+    setEventTitle(event.title);
+    setEventStartDate(event.startDate);
+    setEventStartTime(event.startTime ?? "");
+    setEventEndDate(event.endDate ?? "");
+    setEventEndTime(event.endTime ?? "");
+    setEventLocation(event.location ?? "");
+    setEventDescription(event.description ?? "");
+    setEventRecurrence(event.recurrence);
+    setEditingEventId(event.id);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function removeCalendarEvent(event: CalendarEvent) {
+    if (!window.confirm("¿Eliminar este evento?")) return;
+    try {
+      await deleteCalendarEvent(event);
+      await refreshEvents();
+      if (editingEventId === event.id) resetEventForm();
+      setMessage("Evento eliminado.");
+    } catch {
+      setMessage("No se pudo eliminar el evento.");
     }
   }
 
@@ -284,7 +404,47 @@ export default function App() {
         </div>
         <TaskList tasks={visibleTasks} onToggle={changeTask} onEdit={beginEdit} onDelete={removeTask} />
       </>}
-      {tab === "calendar" && <Placeholder title="Agenda" description="La agenda y los eventos se incorporarán en una siguiente etapa." />}
+      {tab === "calendar" && <>
+        <p className="eyebrow">PLANIFICACIÓN</p>
+        <h1>Mi agenda<span>.</span></h1>
+        <p className="muted intro">Tus fechas importantes, ordenadas en un solo lugar.</p>
+        <form className="event-form" onSubmit={saveCalendarEvent}>
+          <h2>{editingEventId ? "Editar evento" : "Nuevo evento"}</h2>
+          <label className="sr-only" htmlFor="event-title">Nombre del evento</label>
+          <input id="event-title" value={eventTitle} onChange={(e) => setEventTitle(e.target.value)} maxLength={160} placeholder="¿Qué tienes en mente?" required />
+          <div className="event-fields">
+            <label>Fecha<input type="date" value={eventStartDate} onChange={(e) => setEventStartDate(e.target.value)} required /></label>
+            <label>Hora (opcional)<input type="time" value={eventStartTime} onChange={(e) => setEventStartTime(e.target.value)} /></label>
+            <label>Fin (opcional)<input type="date" value={eventEndDate} onChange={(e) => setEventEndDate(e.target.value)} /></label>
+            <label>Hora de fin<input type="time" value={eventEndTime} onChange={(e) => setEventEndTime(e.target.value)} /></label>
+          </div>
+          <label className="event-label">Ubicación<input value={eventLocation} onChange={(e) => setEventLocation(e.target.value)} maxLength={180} placeholder="Dónde será (opcional)" /></label>
+          <label className="event-label">Descripción<textarea value={eventDescription} onChange={(e) => setEventDescription(e.target.value)} maxLength={2000} rows={2} placeholder="Detalles (opcional)" /></label>
+          <label className="event-label">Repetición<select value={eventRecurrence} onChange={(e) => setEventRecurrence(e.target.value as CalendarEvent["recurrence"])}><option value="none">No se repite</option><option value="daily">Cada día</option><option value="weekly">Cada semana</option><option value="monthly">Cada mes</option><option value="yearly">Cada año</option></select></label>
+          <div className="event-actions"><button className="primary" type="submit" disabled={!eventTitle.trim() || busy}>{editingEventId ? "Guardar cambios" : "Crear evento"}</button>{editingEventId && <button type="button" className="cancel-edit" onClick={resetEventForm}>Cancelar</button>}</div>
+        </form>
+        <div className="calendar-toolbar" role="group" aria-label="Vista de agenda">
+          {(["month", "week", "day", "upcoming"] as CalendarView[]).map((view) => <button key={view} className={calendarView === view ? "selected" : ""} onClick={() => setCalendarView(view)}>{view === "month" ? "Mes" : view === "week" ? "Semana" : view === "day" ? "Día" : "Próximos"}</button>)}
+        </div>
+        {calendarView !== "upcoming" && <div className="calendar-heading">
+          <button aria-label="Anterior" onClick={() => setSelectedDate(addDays(selectedDate, calendarView === "month" ? -30 : calendarView === "week" ? -7 : -1))}>‹</button>
+          <b>{new Intl.DateTimeFormat("es-CL", { month: "long", year: "numeric" }).format(new Date(selectedDate + "T12:00:00"))}</b>
+          <button aria-label="Siguiente" onClick={() => setSelectedDate(addDays(selectedDate, calendarView === "month" ? 30 : calendarView === "week" ? 7 : 1))}>›</button>
+        </div>}
+        {calendarView === "month" && <div className="month-grid">
+          {["L", "M", "X", "J", "V", "S", "D"].map((day) => <span className="calendar-weekday" key={day}>{day}</span>)}
+          {monthGrid(selectedDate).map((date) => <button key={date} className={["calendar-day", date === selectedDate ? "selected" : "", date.slice(0, 7) !== selectedDate.slice(0, 7) ? "outside" : ""].join(" ")} onClick={() => setSelectedDate(date)}><span>{Number(date.slice(-2))}</span>{events.some((item) => eventOccursOn(item, date)) && <i />}</button>)}
+        </div>}
+        {calendarView === "week" && <div className="week-strip">{Array.from({ length: 7 }, (_, i) => {
+          const d = new Date(selectedDate + "T12:00:00");
+          d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + i);
+          const date = localDateFromDate(d);
+          return <button key={date} className={date === selectedDate ? "selected" : ""} onClick={() => setSelectedDate(date)}><small>{["D", "L", "M", "X", "J", "V", "S"][d.getDay()]}</small><b>{d.getDate()}</b><i>{events.some((item) => eventOccursOn(item, date)) ? "•" : ""}</i></button>;
+        })}</div>}
+        {calendarView === "day" && <p className="selected-date">{new Intl.DateTimeFormat("es-CL", { weekday: "long", day: "numeric", month: "long" }).format(new Date(selectedDate + "T12:00:00"))}</p>}
+        <div className="section-title"><h2>{calendarView === "upcoming" ? "Próximos eventos" : "Eventos del día"}</h2><span className="muted small-count">{calendarView === "upcoming" ? events.length : events.filter((item) => eventOccursOn(item, selectedDate)).length}</span></div>
+        <CalendarEventList events={calendarView === "upcoming" ? events.filter((item) => item.startDate >= selectedDate).slice(0, 20) : events.filter((item) => eventOccursOn(item, selectedDate))} onEdit={beginEditEvent} onDelete={removeCalendarEvent} />
+      </>
       {tab === "habits" && <>
         <p className="eyebrow">CONSTANCIA</p>
         <h1>Mis hábitos<span>.</span></h1>
@@ -379,6 +539,20 @@ function HabitList({ habits, entries, onToggle, onEdit, onDelete }: {
       <button className="task-action danger" onClick={() => onDelete(habit)} aria-label={`Eliminar ${habit.name}`}><Trash2 size={16} /></button>
     </li>;
   })}</ul>;
+}
+
+function CalendarEventList({ events, onEdit, onDelete }: {
+  events: CalendarEvent[];
+  onEdit: (event: CalendarEvent) => void;
+  onDelete: (event: CalendarEvent) => void;
+}) {
+  if (!events.length) return <div className="empty"><CalendarDays size={19} /><span>No hay eventos en esta fecha. Puedes agregar uno arriba.</span></div>;
+  return <ul className="event-list">{events.map((event) => <li className="event-card" key={event.id}>
+    <div className="event-time">{event.startTime ?? "Todo el día"}</div>
+    <div className="event-copy"><b>{event.title}</b><span>{event.startDate}{event.location ? " · " + event.location : ""}</span>{event.description && <p>{event.description}</p>}{event.recurrence !== "none" && <small>Se repite: {({ daily: "cada día", weekly: "cada semana", monthly: "cada mes", yearly: "cada año" } as const)[event.recurrence]}</small>}</div>
+    <button className="task-action" onClick={() => onEdit(event)} aria-label={"Editar " + event.title}><Pencil size={15} /></button>
+    <button className="task-action danger" onClick={() => onDelete(event)} aria-label={"Eliminar " + event.title}><Trash2 size={15} /></button>
+  </li>)}</ul>;
 }
 
 function Placeholder({ title, description }: { title: string; description: string }) {
