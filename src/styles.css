@@ -24,3 +24,12 @@ undefined
 .global-results button{width:100%;display:grid;gap:3px;padding:9px;border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--text,#f2f3fa);text-align:left}
 .global-results small{color:var(--accent);font-size:9px}.global-results b{font-size:11px}
 .search-privacy{font-size:10px;line-height:1.4}
+
+.security-shell{min-height:100dvh;display:grid;place-items:center}
+.security-screen{width:min(100%,420px);margin:auto;padding:24px}
+.security-screen h1{margin:8px 0 12px}
+.security-mark{width:48px;height:48px;display:grid;place-items:center;margin-bottom:24px;border:1px solid var(--line);border-radius:15px;color:var(--accent)}
+.security-error{margin:0;color:#e28a8a;font-size:11px}
+.security-panel .notice{margin-top:12px}
+.pin-modal{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.72);backdrop-filter:blur(8px)}
+.pin-modal .writing-form{width:min(100%,380px);box-shadow:0 20px 70px rgba(0,0,0,.35)}

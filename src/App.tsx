@@ -8,12 +8,13 @@ import { db, requestPersistentStorage } from "./database/db";
 import type { CalendarEvent, Goal, Habit, HabitEntry, JournalEntry, Note, Task, TaskTemplate } from "./domain/schemas";
 import { downloadBackup, restoreBackup } from "./services/backup";
 import { archiveTask, createTask, deleteTask, listDeletedTasks, purgeExpiredTasks, restoreTask, toggleFavoriteTask, toggleTask, unarchiveTask, updateTask } from "./services/tasks";
-import { createHabit, deleteHabit, saveHabitReflection, toggleHabitEntry, updateHabit } from "./services/habits";
+import { createHabit, deleteHabit, listHabitEntries, saveHabitReflection, toggleHabitEntry, updateHabit } from "./services/habits";
 import { createCalendarEvent, deleteCalendarEvent, listCalendarEvents, updateCalendarEvent } from "./services/calendar";
 import { loadPreferences, savePreferences, type Preferences } from "./services/preferences";
-import { archiveNote, createNote, deleteNote, updateNote } from "./services/notes";
+import { archiveNote, createNote, deleteNote, listNotes, updateNote } from "./services/notes";
 import { listJournalEntries, saveJournalEntry } from "./services/journal";
 import { createGoal, createProject, listGoals, listProjectSummaries, type ProjectSummary } from "./services/projects";
+import { hasSecurityPin, lockSecurity, setupSecurityPin, unlockSecurityPin } from "./services/security";
 import { createTaskTemplate, deleteTaskTemplate, listTaskTemplates } from "./services/task-templates";
 
 type Tab = "home" | "tasks" | "calendar" | "habits" | "settings" | "notes" | "journal" | "projects";
@@ -101,6 +102,14 @@ function formatDueDate(value: string): string {
 
 export default function App() {
   const [preferences, setPreferences] = useState<Preferences>(() => loadPreferences());
+  const [securityConfigured, setSecurityConfigured] = useState(() => hasSecurityPin());
+  const [unlocked, setUnlocked] = useState(() => !hasSecurityPin());
+  const [pinInput, setPinInput] = useState("");
+  const [pinConfirmation, setPinConfirmation] = useState("");
+  const [pinError, setPinError] = useState("");
+  const [sectionPinPrompt, setSectionPinPrompt] = useState<"notes" | "journal" | null>(null);
+  const [sectionPinInput, setSectionPinInput] = useState("");
+  const [sectionPinError, setSectionPinError] = useState("");
   const [tab, setTab] = useState<Tab>("home");
   const [tasks, setTasks] = useState<Task[]>([]);
   const [habits, setHabits] = useState<Habit[]>([]);
@@ -182,7 +191,7 @@ export default function App() {
   }
 
   async function refreshNotes() {
-    const items = await db.notes.toArray();
+    const items = await listNotes();
     setNotes(items.filter((note) => !note.deletedAt && !note.archivedAt)
       .sort((a, b) => Number(b.favorite) - Number(a.favorite) || b.updatedAt.localeCompare(a.updatedAt)));
   }
@@ -196,7 +205,7 @@ export default function App() {
     const [items, entries, history] = await Promise.all([
       db.habits.filter((habit) => !habit.deletedAt && !habit.archivedAt).toArray(),
       db.habitEntries.where("date").equals(date).toArray(),
-      db.habitEntries.toArray()
+      listHabitEntries()
     ]);
     items.sort((a, b) => a.name.localeCompare(b.name, "es"));
     setHabits(items); setTodayEntries(entries); setAllHabitEntries(history);
@@ -212,6 +221,7 @@ export default function App() {
   }, [preferences]);
 
   useEffect(() => {
+    if (!unlocked) return;
     void purgeExpiredTasks().then(refreshDeleted).catch(() => setMessage("No se pudo revisar la papelera."));
     void refreshTasks().catch(() => setMessage("No se pudieron cargar tus tareas."));
     void refreshHabits().catch(() => setMessage("No se pudieron cargar tus hábitos."));
@@ -221,7 +231,7 @@ export default function App() {
     void refreshProjects().catch(() => setMessage("No se pudieron cargar tus proyectos."));
     void refreshTemplates().catch(() => setMessage("No se pudieron cargar las plantillas."));
     void requestPersistentStorage();
-  }, []);
+  }, [unlocked]);
 
   const pending = useMemo(() => tasks.filter((task) => !task.completed && !task.archivedAt && !task.deletedAt).length, [tasks]);
   const completed = tasks.filter((task) => task.completed && !task.archivedAt && !task.deletedAt).length;
@@ -493,6 +503,48 @@ export default function App() {
     }
   }
 
+  async function submitPinSetup(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pinInput !== pinConfirmation) { setPinError("Los PIN no coinciden."); return; }
+    setBusy(true); setPinError("");
+    try {
+      await setupSecurityPin(pinInput);
+      setSecurityConfigured(true); setUnlocked(true); setPinInput(""); setPinConfirmation("");
+      setMessage("Protección activada. Notas y diario pedirán el PIN al entrar.");
+    } catch (error) { setPinError(error instanceof Error ? error.message : "No se pudo activar la protección."); }
+    finally { setBusy(false); }
+  }
+
+  async function submitPinUnlock(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setPinError("");
+    try { await unlockSecurityPin(pinInput); setUnlocked(true); setPinInput(""); setTab("home"); }
+    catch (error) { setPinError(error instanceof Error ? error.message : "PIN incorrecto."); }
+    finally { setBusy(false); }
+  }
+
+  function lockApp() {
+    lockSecurity(); setUnlocked(false); setTab("home");
+    setNotes([]); setJournalEntries([]); setAllHabitEntries([]);
+    setNoteTitle(""); setNoteContent(""); setJournalTitle(""); setJournalContent(""); setHabitReflection("");
+  }
+
+  function navigateTo(next: Tab) {
+    if (securityConfigured && (next === "notes" || next === "journal")) {
+      setSectionPinPrompt(next); setSectionPinInput(""); setSectionPinError("");
+    } else setTab(next);
+  }
+
+  async function submitSectionUnlock(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!sectionPinPrompt) return;
+    setBusy(true); setSectionPinError("");
+    try {
+      await unlockSecurityPin(sectionPinInput);
+      setTab(sectionPinPrompt); setSectionPinPrompt(null); setSectionPinInput("");
+    } catch (error) { setSectionPinError(error instanceof Error ? error.message : "PIN incorrecto."); }
+    finally { setBusy(false); }
+  }
+
   async function saveCurrentTaskTemplate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!templateName.trim() || !title.trim() || busy) return;
@@ -513,7 +565,7 @@ export default function App() {
   function openGlobalResult(result: GlobalResult) {
     if (result.type === "task") { const item=tasks.find((x)=>x.id===result.id); if(item) beginEdit(item); }
     else if (result.type === "event") { const item=events.find((x)=>x.id===result.id); if(item){setTab("calendar");beginEditEvent(item);} }
-    else if (result.type === "note") { const item=notes.find((x)=>x.id===result.id); if(item){setNoteTitle(item.title);setNoteContent(item.content);setNoteTags(item.tags.join(", "));setEditingNoteId(item.id);setTab("notes");} }
+    else if (result.type === "note") { const item=notes.find((x)=>x.id===result.id); if(item){setNoteTitle(item.title);setNoteContent(item.content);setNoteTags(item.tags.join(", "));setEditingNoteId(item.id);navigateTo("notes");} }
     else if (result.type === "habit") { const item=habits.find((x)=>x.id===result.id); if(item){beginEditHabit(item);setTab("habits");} }
     else setTab("projects");
   }
@@ -559,6 +611,12 @@ export default function App() {
       ...goals.filter((x)=>matches(x.title)||matches(x.description??"")).map((x)=>({type:"goal" as const,id:x.id,title:x.title,detail:"Objetivo"}))
     ].slice(0,30);
   })();
+
+  if (!unlocked) return <div className={`shell theme-${preferences.theme} security-shell`}>
+    <main className="security-screen"><div className="security-mark"><Settings2 size={24}/></div><p className="eyebrow">PROTECCIÓN ACTIVADA</p><h1>LifeOS bloqueado<span>.</span></h1><p className="muted">Ingresa tu PIN para descifrar tus datos locales.</p>
+      <form className="writing-form" onSubmit={submitPinUnlock}><label>PIN<input type="password" inputMode="numeric" autoComplete="current-password" pattern="[0-9]{8,12}" maxLength={12} value={pinInput} onChange={(e)=>setPinInput(e.target.value)} required placeholder="8 a 12 dígitos"/></label><button className="primary" type="submit" disabled={busy||pinInput.length<8}>Desbloquear</button>{pinError&&<p className="security-error" role="alert">{pinError}</p>}</form>
+    </main>
+  </div>;
 
   return <div className={`shell theme-${preferences.theme}`} data-font-size={preferences.fontSize} data-reduce-motion={preferences.reduceMotion}>
     <header className="topbar">
@@ -768,8 +826,24 @@ export default function App() {
           {globalQuery.trim() && (globalResults.length ? <ul className="global-results">{globalResults.map((result)=><li key={result.type+result.id}><button onClick={()=>openGlobalResult(result)}><small>{result.detail}</small><b>{result.title}</b></button></li>)}</ul> : <p className="muted">No se encontraron resultados.</p>)}
           <p className="muted search-privacy">El diario queda fuera de la búsqueda global para mantenerlo separado.</p>
         </section>
+        <section className="preferences-panel security-panel">
+          <h2>Protección y PIN</h2>
+          {!securityConfigured ? <>
+            <p className="muted">Configura un PIN de 8 a 12 dígitos. Se usará para cifrar notas, diario y reflexiones, bloquear la aplicación y volver a pedir acceso a las secciones privadas.</p>
+            <form className="writing-form" onSubmit={submitPinSetup}>
+              <label>Nuevo PIN<input type="password" inputMode="numeric" autoComplete="new-password" pattern="[0-9]{8,12}" maxLength={12} value={pinInput} onChange={(e)=>setPinInput(e.target.value)} required placeholder="8 a 12 dígitos"/></label>
+              <label>Repetir PIN<input type="password" inputMode="numeric" autoComplete="new-password" pattern="[0-9]{8,12}" maxLength={12} value={pinConfirmation} onChange={(e)=>setPinConfirmation(e.target.value)} required placeholder="Repite el PIN"/></label>
+              <button className="primary" type="submit" disabled={busy||pinInput.length<8||pinConfirmation.length<8}>Activar protección</button>
+              {pinError&&<p className="security-error" role="alert">{pinError}</p>}
+            </form>
+            <p className="notice">Si olvidas el PIN, los datos cifrados no se pueden recuperar desde LifeOS. Mantén un respaldo cifrado y guarda su contraseña por separado.</p>
+          </> : <>
+            <p className="muted">La protección está activa. Los datos privados se cifran en IndexedDB; al entrar a Notas o Diario se volverá a pedir el PIN.</p>
+            <button className="secondary" onClick={lockApp}>Bloquear LifeOS ahora</button>
+          </>}
+        </section>
         <section className="preferences-panel" aria-labelledby="appearance-title">
-          <h2>Espacios personales</h2><div className="personal-links"><button onClick={() => setTab("notes")}>Abrir notas</button><button onClick={() => setTab("journal")}>Abrir diario</button><button onClick={() => setTab("projects")}>Objetivos y proyectos</button></div>
+          <h2>Espacios personales</h2><div className="personal-links"><button onClick={() => navigateTo("notes")}>Abrir notas</button><button onClick={() => navigateTo("journal")}>Abrir diario</button><button onClick={() => setTab("projects")}>Objetivos y proyectos</button></div>
           <h2 id="appearance-title">Apariencia y accesibilidad</h2>
           <label className="preference-row">Tema
             <select value={preferences.theme} onChange={(event) => setPreferences((current) => ({ ...current, theme: event.target.value as Preferences["theme"] }))}>
@@ -788,6 +862,7 @@ export default function App() {
         <p className="notice">Los respaldos nuevos se cifran con AES-GCM y una contraseña que solo tú conoces. Los respaldos JSON antiguos siguen siendo importables, pero no están cifrados. Los datos dentro de IndexedDB todavía no están cifrados ni protegidos por PIN.</p>
         <p className="version">LifeOS · versión inicial</p>
       </>}
+      {sectionPinPrompt && <div className="pin-modal"><form className="writing-form" onSubmit={submitSectionUnlock}><h2>Desbloquear {sectionPinPrompt === "notes" ? "Notas" : "Diario"}</h2><label>PIN<input type="password" inputMode="numeric" pattern="[0-9]{8,12}" maxLength={12} value={sectionPinInput} onChange={(e)=>setSectionPinInput(e.target.value)} required placeholder="8 a 12 dígitos"/></label><div className="event-actions"><button className="primary" type="submit" disabled={busy||sectionPinInput.length<8}>Desbloquear sección</button><button type="button" className="cancel-edit" onClick={()=>setSectionPinPrompt(null)}>Cancelar</button></div>{sectionPinError&&<p className="security-error" role="alert">{sectionPinError}</p>}</form></div>}
       {message && <p className="message" role="status">{message}</p>}
     </main>
     <nav className="bottom-nav" aria-label="Navegación principal">
