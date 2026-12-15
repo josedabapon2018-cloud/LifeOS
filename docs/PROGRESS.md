@@ -8,10 +8,10 @@
 - [x] Hábitos con programación semanal, pausa por fecha, historial de 30 días, racha y reflexiones opcionales; agenda con recurrencias.
 - [x] Preferencias de tema, tamaño de texto y reducción de movimiento.
 - [x] Notas locales con etiquetas, favoritos y archivo; diario por fecha.
-- [x] Respaldos manuales JSON v6, compatibles con v1/v2/v3.
+- [x] Respaldos manuales JSON v7, compatibles con v1/v2/v3.
 
 ## Pendiente
-- [ ] Plantillas de tareas y buscador global avanzado.
+- [x] Plantillas de tareas y búsqueda global de tareas, eventos, notas, hábitos, proyectos y objetivos (el diario queda excluido).
 - [ ] Historial/calendario/reflexiones/estadísticas de hábitos y pausa.
 - [x] Objetivos, proyectos y progreso derivado de tareas.
 - [ ] PIN general y por sección, recuperación y cifrado.

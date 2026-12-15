@@ -16,3 +16,11 @@ undefined
 .habit-history-day{aspect-ratio:1;display:grid;place-items:center;border-radius:7px;background:var(--line);color:var(--muted);font-size:9px}
 .habit-history-day.scheduled{border:1px solid var(--accent)}
 .habit-history-day.completed{background:var(--accent);color:#10121a;font-weight:800}
+
+.template-panel form{display:grid;gap:10px}
+.template-panel .preference-row{align-items:flex-start;flex-direction:column}
+.template-panel input{width:100%;min-height:38px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--input-bg,#0e121b);color:var(--text,#f2f3fa)}
+.global-results{display:grid;gap:5px;margin:10px 0 0;padding:0;list-style:none}
+.global-results button{width:100%;display:grid;gap:3px;padding:9px;border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--text,#f2f3fa);text-align:left}
+.global-results small{color:var(--accent);font-size:9px}.global-results b{font-size:11px}
+.search-privacy{font-size:10px;line-height:1.4}

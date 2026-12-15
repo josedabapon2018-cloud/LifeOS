@@ -4,15 +4,15 @@ import { backupSchema, type Backup } from "../domain/schemas";
 const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
 
 export async function createBackup(): Promise<Backup> {
-  const [tasks, habits, habitEntries, events, notes, journalEntries, goals, projects] = await Promise.all([
+  const [tasks, habits, habitEntries, events, notes, journalEntries, goals, projects, taskTemplates] = await Promise.all([
     db.tasks.toArray(), db.habits.toArray(), db.habitEntries.toArray(), db.events.toArray(),
-    db.notes.toArray(), db.journalEntries.toArray(), db.goals.toArray(), db.projects.toArray()
+    db.notes.toArray(), db.journalEntries.toArray(), db.goals.toArray(), db.projects.toArray(), db.taskTemplates.toArray()
   ]);
   return backupSchema.parse({
     app: "LifeOS",
-    schemaVersion: 6,
+    schemaVersion: 7,
     exportedAt: new Date().toISOString(),
-    data: { tasks, habits, habitEntries, events, notes, journalEntries, goals, projects }
+    data: { tasks, habits, habitEntries, events, notes, journalEntries, goals, projects, taskTemplates }
   });
 }
 
@@ -63,8 +63,9 @@ export async function restoreBackup(file: File): Promise<void> {
   const journalEntries = backup.data.journalEntries ?? [];
   const goals = backup.data.goals ?? [];
   const projects = backup.data.projects ?? [];
+  const taskTemplates = backup.data.taskTemplates ?? [];
 
-  await db.transaction("rw", [db.tasks, db.habits, db.habitEntries, db.events, db.notes, db.journalEntries, db.goals, db.projects], async () => {
+  await db.transaction("rw", [db.tasks, db.habits, db.habitEntries, db.events, db.notes, db.journalEntries, db.goals, db.projects, db.taskTemplates], async () => {
     await db.tasks.clear();
     await db.habits.clear();
     await db.habitEntries.clear();
@@ -73,6 +74,7 @@ export async function restoreBackup(file: File): Promise<void> {
     await db.journalEntries.clear();
     await db.goals.clear();
     await db.projects.clear();
+    await db.taskTemplates.clear();
     await db.tasks.bulkPut(backup.data.tasks);
     await db.habits.bulkPut(backup.data.habits);
     await db.habitEntries.bulkPut(backup.data.habitEntries);
@@ -81,5 +83,6 @@ export async function restoreBackup(file: File): Promise<void> {
     await db.journalEntries.bulkPut(journalEntries);
     await db.goals.bulkPut(goals);
     await db.projects.bulkPut(projects);
+    await db.taskTemplates.bulkPut(taskTemplates);
   });
 }
