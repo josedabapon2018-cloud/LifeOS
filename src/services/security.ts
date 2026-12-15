@@ -5,21 +5,29 @@ const STORAGE_KEY = "lifeos-security-v1";
 const ATTEMPTS_KEY = "lifeos-security-attempts-v1";
 const ITERATIONS = 600000;
 const PREFIX = "enc:v1:";
-const SENTINEL = "LifeOS local private data verified";
-type SecurityConfig = { version: 1; iterations: number; salt: string; checkIv: string; check: string };
+type LegacyConfig = { version: 1; iterations: number; salt: string; checkIv: string; check: string };
+type SecurityConfig = {
+  version: 2; iterations: number;
+  pinSalt: string; pinIv: string; pinWrappedKey: string;
+  recoverySalt: string; recoveryIv: string; recoveryWrappedKey: string;
+};
+type AnyConfig = LegacyConfig | SecurityConfig;
 let activeKey: CryptoKey | null = null;
-let configCache: SecurityConfig | null = readConfig();
+let activeRawKey: Uint8Array | null = null;
+let configCache: AnyConfig | null = readConfig();
 
 function storage(): Storage {
   if (typeof localStorage === "undefined") throw new Error("Este navegador no permite guardar la configuración de seguridad.");
   return localStorage;
 }
-function readConfig(): SecurityConfig | null {
+function readConfig(): AnyConfig | null {
   try {
     const raw = typeof localStorage === "undefined" ? null : localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as SecurityConfig;
-    return parsed.version === 1 && parsed.iterations >= 100000 ? parsed : null;
+    const value = JSON.parse(raw) as AnyConfig;
+    if (value.version === 1 && value.iterations >= 100000 && value.salt && value.checkIv && value.check) return value;
+    if (value.version === 2 && value.iterations >= 100000 && value.pinSalt && value.pinIv && value.pinWrappedKey && value.recoverySalt && value.recoveryIv && value.recoveryWrappedKey) return value;
+    return null;
   } catch { return null; }
 }
 function encode(bytes: Uint8Array): string {
@@ -27,14 +35,31 @@ function encode(bytes: Uint8Array): string {
   for (let offset = 0; offset < bytes.length; offset += 0x8000) binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
   return btoa(binary);
 }
+function encodeRecovery(bytes: Uint8Array): string {
+  return encode(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
 function decode(value: string): Uint8Array {
-  const binary = atob(value);
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+  const binary = atob(padded);
   return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }
 function buffer(bytes: Uint8Array): ArrayBuffer { return Uint8Array.from(bytes).buffer as ArrayBuffer; }
-async function derive(pin: string, salt: Uint8Array, iterations = ITERATIONS): Promise<CryptoKey> {
-  const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveKey"]);
+async function derive(secret: string, salt: Uint8Array, iterations = ITERATIONS): Promise<CryptoKey> {
+  const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), "PBKDF2", false, ["deriveKey"]);
   return crypto.subtle.deriveKey({ name: "PBKDF2", salt: buffer(salt), iterations, hash: "SHA-256" }, material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function importDataKey(raw: Uint8Array): Promise<CryptoKey> {
+  return crypto.subtle.importKey("raw", buffer(raw), { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+}
+async function wrapRawKey(raw: Uint8Array, wrappingKey: CryptoKey): Promise<{ iv: string; wrapped: string }> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const wrapped = await crypto.subtle.encrypt({ name: "AES-GCM", iv: buffer(iv) }, wrappingKey, buffer(raw));
+  return { iv: encode(iv), wrapped: encode(new Uint8Array(wrapped)) };
+}
+async function unwrapRawKey(iv: string, wrapped: string, wrappingKey: CryptoKey): Promise<Uint8Array> {
+  const raw = await crypto.subtle.decrypt({ name: "AES-GCM", iv: buffer(decode(iv)) }, wrappingKey, buffer(decode(wrapped)));
+  return new Uint8Array(raw);
 }
 async function encryptWithKey(value: string, key: CryptoKey): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -48,11 +73,29 @@ async function decryptWithKey(value: string, key: CryptoKey): Promise<string> {
   const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv: buffer(decode(ivText)) }, key, buffer(decode(cipherText)));
   return new TextDecoder().decode(decrypted);
 }
+function createRecoveryCode(): string { return encodeRecovery(crypto.getRandomValues(new Uint8Array(24))); }
+async function createConfig(rawKey: Uint8Array, pin: string, recoveryCode: string): Promise<SecurityConfig> {
+  const pinSalt = crypto.getRandomValues(new Uint8Array(16));
+  const recoverySalt = crypto.getRandomValues(new Uint8Array(16));
+  const [pinWrapKey, recoveryWrapKey] = await Promise.all([
+    derive(pin, pinSalt), derive(recoveryCode, recoverySalt)
+  ]);
+  const [pinWrap, recoveryWrap] = await Promise.all([
+    wrapRawKey(rawKey, pinWrapKey), wrapRawKey(rawKey, recoveryWrapKey)
+  ]);
+  return {
+    version: 2, iterations: ITERATIONS, pinSalt: encode(pinSalt), pinIv: pinWrap.iv, pinWrappedKey: pinWrap.wrapped,
+    recoverySalt: encode(recoverySalt), recoveryIv: recoveryWrap.iv, recoveryWrappedKey: recoveryWrap.wrapped
+  };
+}
 
 export function hasSecurityPin(): boolean { configCache = readConfig(); return Boolean(configCache); }
 export function isSecurityUnlocked(): boolean { return activeKey !== null; }
-export function lockSecurity(): void { activeKey = null; }
-
+export function lockSecurity(): void {
+  activeKey = null;
+  activeRawKey?.fill(0);
+  activeRawKey = null;
+}
 function validatePin(pin: string): void {
   if (!/^\d{8,12}$/.test(pin)) throw new Error("El PIN debe tener entre 8 y 12 dígitos.");
 }
@@ -76,24 +119,28 @@ function recordFailure(): void {
   store.setItem(ATTEMPTS_KEY, JSON.stringify({ attempts, blockedUntil }));
 }
 function clearFailures(): void { storage().removeItem(ATTEMPTS_KEY); }
+function saveConfig(config: SecurityConfig): void {
+  storage().setItem(STORAGE_KEY, JSON.stringify(config));
+  configCache = config;
+}
 
-export async function setupSecurityPin(pin: string): Promise<void> {
+export async function setupSecurityPin(pin: string): Promise<string> {
   validatePin(pin);
   if (hasSecurityPin()) throw new Error("La protección ya está configurada.");
   const store = storage();
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  const key = await derive(pin, salt);
-  const checkIv = crypto.getRandomValues(new Uint8Array(12));
-  const check = await crypto.subtle.encrypt({ name: "AES-GCM", iv: buffer(checkIv) }, key, buffer(new TextEncoder().encode(SENTINEL)));
-  const config: SecurityConfig = { version: 1, iterations: ITERATIONS, salt: encode(salt), checkIv: encode(checkIv), check: encode(new Uint8Array(check)) };
-  activeKey = key;
+  const rawKey = crypto.getRandomValues(new Uint8Array(32));
+  const recoveryCode = createRecoveryCode();
+  const config = await createConfig(rawKey, pin, recoveryCode);
+  activeRawKey = rawKey;
+  activeKey = await importDataKey(rawKey);
   configCache = config;
   try {
     store.setItem(STORAGE_KEY, JSON.stringify(config));
     await encryptExistingPrivateData();
     clearFailures();
+    return recoveryCode;
   } catch (error) {
-    activeKey = null;
+    lockSecurity();
     configCache = null;
     store.removeItem(STORAGE_KEY);
     throw error;
@@ -107,15 +154,53 @@ export async function unlockSecurityPin(pin: string): Promise<void> {
   configCache = config;
   if (!config) throw new Error("La protección no está configurada.");
   try {
-    const key = await derive(pin, decode(config.salt), config.iterations);
-    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: buffer(decode(config.checkIv)) }, key, buffer(decode(config.check)));
-    if (new TextDecoder().decode(plain) !== SENTINEL) throw new Error("PIN incorrecto.");
-    activeKey = key;
-    configCache = config;
+    if (config.version === 1) {
+      const legacyKey = await derive(pin, decode(config.salt), config.iterations);
+      const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: buffer(decode(config.checkIv)) }, legacyKey, buffer(decode(config.check)));
+      if (new TextDecoder().decode(plain) !== "LifeOS local private data verified") throw new Error("PIN incorrecto.");
+      activeKey = legacyKey;
+      activeRawKey = null;
+    } else {
+      const wrappingKey = await derive(pin, decode(config.pinSalt), config.iterations);
+      const rawKey = await unwrapRawKey(config.pinIv, config.pinWrappedKey, wrappingKey);
+      activeRawKey = rawKey;
+      activeKey = await importDataKey(rawKey);
+    }
     clearFailures();
   } catch {
     recordFailure();
     throw new Error("PIN incorrecto o datos de seguridad dañados.");
+  }
+}
+
+export async function changeSecurityPin(currentPin: string, newPin: string): Promise<string> {
+  validatePin(newPin);
+  await unlockSecurityPin(currentPin);
+  if (!activeRawKey) throw new Error("Esta instalación usa un formato de PIN antiguo. Exporta un respaldo y vuelve a configurar la protección.");
+  const recoveryCode = createRecoveryCode();
+  const config = await createConfig(activeRawKey, newPin, recoveryCode);
+  saveConfig(config);
+  return recoveryCode;
+}
+
+export async function resetSecurityPinWithRecovery(recoveryCode: string, newPin: string): Promise<string> {
+  validatePin(newPin);
+  checkRateLimit();
+  const config = readConfig();
+  if (!config || config.version !== 2) throw new Error("El código de recuperación no está disponible para este formato.");
+  try {
+    const recoveryKey = await derive(recoveryCode.trim(), decode(config.recoverySalt), config.iterations);
+    const rawKey = await unwrapRawKey(config.recoveryIv, config.recoveryWrappedKey, recoveryKey);
+    const newRecoveryCode = createRecoveryCode();
+    const newConfig = await createConfig(rawKey, newPin, newRecoveryCode);
+    saveConfig(newConfig);
+    activeRawKey = rawKey;
+    activeKey = await importDataKey(rawKey);
+    clearFailures();
+    return newRecoveryCode;
+  } catch {
+    recordFailure();
+    throw new Error("El código de recuperación no es válido o los datos de seguridad están dañados.");
   }
 }
 
