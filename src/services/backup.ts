@@ -62,7 +62,7 @@ export async function restoreBackup(file: File): Promise<void> {
   const notes = backup.data.notes ?? [];
   const journalEntries = backup.data.journalEntries ?? [];
 
-  await db.transaction("rw", db.tasks, db.habits, db.habitEntries, db.events, db.notes, db.journalEntries, async () => {
+  await db.transaction("rw", [db.tasks, db.habits, db.habitEntries, db.events, db.notes, db.journalEntries], async () => {
     await db.tasks.clear();
     await db.habits.clear();
     await db.habitEntries.clear();
