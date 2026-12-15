@@ -53,3 +53,8 @@ export async function restoreHabit(habit: Habit): Promise<void> {
   const { deletedAt: _deletedAt, ...rest } = habit;
   await db.habits.put(habitSchema.parse({ ...rest, updatedAt: new Date().toISOString() }));
 }
+
+export async function unarchiveHabit(habit: Habit): Promise<void> {
+  const { archivedAt: _archivedAt, ...rest } = habit;
+  await db.habits.put(habitSchema.parse({ ...rest, updatedAt: new Date().toISOString() }));
+}
