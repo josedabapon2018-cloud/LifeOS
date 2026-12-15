@@ -31,7 +31,8 @@
 
 ## Etapa 6 — Seguridad
 - [ ] PIN general/sección, recuperación y cifrado.
-- [ ] Respaldo cifrado autenticado y avisos manuales.
+- [x] Respaldo cifrado autenticado AES-GCM/PBKDF2.
+- [ ] Avisos manuales de respaldo.
 
 ## Etapa 7 — Integración
 - [ ] Migraciones con fixtures, pruebas integrales y accesibilidad.
