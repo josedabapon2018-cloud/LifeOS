@@ -1,57 +1,71 @@
 # LifeOS — Arquitectura
 
-## Estado
-Arquitectura inicial de una PWA exclusivamente para iPhone. El código actual es una primera base de desarrollo, no una versión validada.
+## Plataforma y principios
 
-## Enfoque confirmado
-- Aplicación instalable desde Safari en iPhone.
-- Experiencia offline-first.
-- IndexedDB como almacenamiento local.
-- Respaldos manuales para recuperación y traslado de datos.
-- Sin cuentas, backend ni sincronización automática en esta etapa.
+PWA para iPhone, instalable desde Safari. Offline-first, IndexedDB local, respaldos manuales, sin cuentas, backend ni sincronización automática. La arquitectura no debe depender de servicios pagados.
 
-## Stack inicial
+## Stack vigente
+
 - React + TypeScript estricto.
-- Vite.
-- vite-plugin-pwa.
+- Vite y vite-plugin-pwa.
 - Dexie sobre IndexedDB.
-- Zod para validar datos.
+- Zod para validación.
 - Vitest para pruebas.
 - Lucide React para iconografía.
 
-Las versiones declaradas en package.json deben instalarse y probarse antes de considerarse validadas. No agregar dependencias sin justificar su necesidad.
+No se reemplazará el stack sin una justificación técnica y una decisión explícita.
 
-## Límites de arquitectura
-1. **Interfaz:** pantallas, navegación y componentes adaptados a iPhone.
-2. **Dominio:** modelos y reglas de validación independientes de la interfaz.
-3. **Persistencia:** Dexie e IndexedDB, encapsulados en módulos de base de datos y servicios.
-4. **Respaldo:** exportación versionada y restauración validada.
+## Capas
 
-No crear capas de sincronización ni adaptadores de servicios remotos hasta que exista una decisión nueva que los justifique.
+1. **Presentación:** pantallas, componentes y navegación.
+2. **Dominio:** entidades, esquemas, reglas y casos de uso.
+3. **Servicios:** operaciones de módulos y coordinación de reglas.
+4. **Persistencia:** tablas Dexie, índices y migraciones.
+5. **Infraestructura local:** PWA, exportación e importación de respaldos.
 
-## Estructura actual
-- src/App.tsx: interfaz inicial y navegación.
-- src/styles.css: estilos globales.
-- src/domain/: esquemas y tipos.
-- src/database/: definición de IndexedDB.
-- src/services/: operaciones de tareas y respaldos.
-- public/: recursos estáticos.
-- docs/: documentación del proyecto.
+La interfaz no debe acceder directamente a IndexedDB. Las operaciones persistentes pasan por servicios tipados.
 
-La estructura puede dividirse por módulos cuando aumente la funcionalidad; evitar carpetas vacías y abstracciones prematuras.
+## Organización objetivo
 
-## Reglas técnicas
-- TypeScript estricto.
-- Separar validación, persistencia y presentación.
-- Identificadores UUID estables.
-- Mantener timestamps de creación y actualización.
-- Usar fechas locales YYYY-MM-DD para días de calendario y hábitos; usar UTC para instantes reales.
-- Versionar la base de datos y el formato de respaldo.
-- Validar todos los respaldos antes de modificar datos.
-- No asumir que IndexedDB es permanente ni que está cifrado.
-- No cargar datos personales en servicios externos.
+```
+src/
+  app/                 # composición, rutas/vistas y navegación
+  components/          # componentes compartidos
+  features/
+    tasks/
+    agenda/
+    habits/
+    goals/
+    projects/
+    notes/
+    journal/
+    search/
+    settings/
+  domain/              # tipos y esquemas compartidos
+  database/            # Dexie, tablas y migraciones
+  services/            # backup, seguridad y utilidades compartidas
+  styles/              # tokens y temas
+  test/                # utilidades y fixtures
+```
+
+La migración desde la estructura actual será incremental. No crear carpetas vacías ni mover todo en un cambio masivo; cada extracción debe mantener el comportamiento y las pruebas.
+
+## Reglas de datos
+
+- UUID estables.
+- Timestamps de auditoría en ISO 8601 UTC.
+- Fechas de calendario como YYYY-MM-DD local, sin convertirlas a instantes UTC.
+- Validación en los límites de entrada y restauración.
+- Versionar la base Dexie y el formato de backup por separado.
+- Cada cambio de esquema debe incluir migración y prueba desde datos anteriores.
+- Evitar borrar registros relacionados en cascada sin una regla explícita.
 
 ## PWA e iOS
-El service worker precachea los recursos de la aplicación para permitir su apertura offline después de una carga correcta. Esto no demuestra por sí solo que todos los flujos funcionen sin conexión. La instalación, persistencia, actualizaciones, iconos y respaldos deben probarse en un iPhone real.
 
-No depender de Background Sync ni prometer ejecución en segundo plano.
+El precache permite cargar recursos después de una instalación/carga correcta; no garantiza que todos los flujos sean offline. Instalación, persistencia, compartir archivos, restauración, VoiceOver y actualización del service worker requieren pruebas en dispositivo real.
+
+No prometer Background Sync ni ejecución garantizada en segundo plano.
+
+## Calidad
+
+Cada módulo tendrá pruebas de dominio/servicios, persistencia y casos límite. CI debe ejecutar instalación reproducible, tests y build. La verificación automatizada no sustituye las pruebas en iPhone.

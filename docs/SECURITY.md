@@ -1,32 +1,41 @@
 # LifeOS — Seguridad y privacidad
 
-## Alcance
-LifeOS está pensado para un grupo pequeño y cerrado. Cada instalación guarda sus datos localmente en el dispositivo de su integrante. No hay cuentas, backend, administrador central ni sincronización automática en la etapa actual.
+## Modelo de privacidad
+Cada instalación guarda sus datos localmente. No hay cuentas, backend ni sincronización automática. El repositorio puede ser público; los datos personales y respaldos nunca deben entrar al repositorio, issues, logs ni herramientas de terceros.
 
-El repositorio de código y documentación es público por decisión del propietario. Eso no hace públicos los datos de LifeOS. Nunca incluir datos personales, respaldos, credenciales o información privada en el repositorio, su historial, incidencias o registros.
+## Riesgos conocidos
+- IndexedDB no equivale a almacenamiento cifrado.
+- Los respaldos JSON actuales no están cifrados.
+- El sistema operativo o navegador puede eliminar datos locales.
+- Un PIN que solo oculta la interfaz no protege frente al acceso directo al almacenamiento del navegador.
 
 ## Reglas obligatorias
-- No publicar datos personales, datos de uso ni respaldos.
-- No guardar contraseñas, claves API, tokens ni secretos en Git, ni siquiera temporalmente.
-- No analizar mensajes ni crear perfiles personales.
-- No compartir datos entre integrantes.
-- No registrar contenido personal en logs.
-- Revisar dependencias y cambios antes de publicar versiones.
-- Usar datos ficticios o anonimizados en pruebas y ejemplos.
+- No incluir datos personales, respaldos, claves API, tokens ni secretos en Git.
+- No registrar contenido del diario ni notas privadas en logs.
+- Usar fixtures ficticios en pruebas.
+- No enviar datos personales a servicios externos ni asistentes.
+- Validar y revisar dependencias.
+- Solicitar persistencia del navegador cuando esté disponible, sin asumir que será concedida.
 
-## Almacenamiento local
-- IndexedDB no equivale a almacenamiento cifrado.
-- El navegador o el sistema operativo pueden eliminar datos locales en determinadas circunstancias.
-- Solicitar persistencia cuando el navegador lo permita, sin depender de que sea concedida.
-- Recomendar respaldos manuales periódicos.
-- Los archivos de respaldo actuales son JSON sin cifrado. Cualquier persona que acceda al archivo puede leer su contenido.
-- No enviar respaldos a servicios externos ni asistentes de IA.
+## Diseño de protección
+
+La protección general y por sección se implementará con PIN. Antes de codificar se debe especificar:
+1. Derivación de clave mediante API criptográfica estándar y sal aleatoria.
+2. Cifrado autenticado (por ejemplo, AES-GCM) con IV único por operación.
+3. Qué entidades/campos se cifran y cómo se gestionan índices y búsqueda.
+4. Cómo se desbloquean secciones sin filtrar contenido en widgets, buscador, notificaciones ni vistas previas.
+5. Qué ocurre al olvidar el PIN y qué opciones de recuperación existen.
+6. Cómo cambiar el PIN y migrar los datos sin pérdida.
+
+No almacenar el PIN ni claves derivadas en texto plano. No inventar criptografía propia. El PIN por sí solo puede tener baja entropía; se requiere derivación de clave con parámetros versionados y limitación de intentos apropiada al modelo de amenaza.
+
+## Respaldos
+
+El respaldo cifrado debe usar cifrado autenticado, sal e IV aleatorios, parámetros/versiones incluidos y validación antes de restaurar. Contraseña incorrecta o archivo manipulado no debe alterar la base local. Mantener compatibilidad explícita con respaldos antiguos sin cifrar y advertirlo claramente.
 
 ## Restauración
-Validar el archivo completo antes de modificar la base. Ejecutar la restauración en una transacción y solicitar confirmación antes de reemplazar los datos existentes. Un archivo inválido no debe alterar la base actual.
 
-## Colaboración con asistentes
-No compartir credenciales, datos reales, respaldos ni información privada. Revisar los cambios generados antes de integrarlos.
+Validar el archivo completo antes de abrir la transacción de reemplazo. Confirmar con el usuario. La operación debe ser atómica; cualquier error debe dejar los datos actuales intactos.
 
-## Incidentes
-Ante una pérdida o exposición de datos, detener la función afectada, evaluar el alcance, corregir la causa y documentar el incidente sin incluir información privada.
+## Pruebas
+Usar datos ficticios. Probar PIN incorrecto, archivo alterado, contraseña incorrecta, pérdida de clave, bloqueo, cierre/reapertura y actualización de esquema. No declarar cifrado hasta que las pruebas lo demuestren.

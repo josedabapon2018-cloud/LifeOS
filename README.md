@@ -1,34 +1,45 @@
 # LifeOS
 
-LifeOS es una aplicación personal de organización, diseñada exclusivamente para iPhone como PWA instalable.
+LifeOS es una aplicación personal de organización para iPhone, distribuida como PWA instalable desde Safari.
 
-**Aplicación publicada:** https://josedabapon2018-cloud.github.io/LifeOS/
+**Aplicación:** https://josedabapon2018-cloud.github.io/LifeOS/
 
 ## Estado actual
-Primera versión pública de prueba. Incluye gestión local de tareas, fechas límite, prioridades, búsqueda, filtros y respaldos JSON manuales. Agenda y Hábitos son módulos pendientes; todavía no se considera una versión estable ni se ha validado en un iPhone real.
 
-## Datos y privacidad
-- Los datos se almacenan localmente en el navegador mediante IndexedDB.
-- No hay cuentas, backend ni sincronización automática.
-- Cada instalación mantiene datos independientes.
-- Los respaldos JSON no están cifrados: deben guardarse en un lugar privado.
-- La persistencia local no sustituye un respaldo externo. El navegador o iOS pueden eliminar datos en determinadas circunstancias.
-- El repositorio de código es público; nunca subas datos personales, respaldos, credenciales o secretos.
+La base funcional incluye tareas, seguimiento básico de hábitos, almacenamiento local con Dexie/IndexedDB y respaldos JSON manuales. La agenda, los objetivos, las notas, el diario, la personalización completa y la protección mediante PIN siguen pendientes. La publicación y el CI han pasado, pero todavía falta validar la experiencia completa en un iPhone real.
 
-## Requisitos de desarrollo
-- Node.js 20.19 o superior.
-- npm.
+Consulta [docs/PROGRESS.md](docs/PROGRESS.md) para el estado detallado y [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) para el orden de trabajo.
 
-## Desarrollo local
+## Principios
+
+- Solo iPhone mediante PWA.
+- Offline-first y datos locales independientes por instalación.
+- Sin cuentas, backend ni sincronización automática.
+- Respaldos manuales bajo control del usuario.
+- Costo objetivo de $0.
+- Español y semana desde lunes.
+- El código público nunca debe contener datos personales, respaldos ni secretos.
+
+## Desarrollo
+
+Requisitos: Node.js 20.19+ y npm.
+
 ```sh
 npm install
 npm run dev
-```
-
-## Verificaciones
-```sh
 npm test
 npm run build
 ```
 
-Consulta `docs/` para conocer alcance, decisiones, arquitectura, seguridad y progreso.
+Se debe usar `npm ci` cuando exista un `package-lock.json` verificado. No generar ni inventar un lockfile manualmente: debe producirse con npm y revisarse junto con el árbol de dependencias.
+
+## Documentación
+
+- [Arquitectura](docs/ARCHITECTURE.md)
+- [Modelo de datos](docs/DATABASE.md)
+- [Decisiones](docs/DECISIONS.md)
+- [Seguridad](docs/SECURITY.md)
+- [Alcance](docs/SCOPE_V1.md)
+- [Progreso](docs/PROGRESS.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Plan de implementación](docs/IMPLEMENTATION_PLAN.md)

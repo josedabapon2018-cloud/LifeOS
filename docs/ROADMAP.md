@@ -1,56 +1,66 @@
-# LifeOS — Roadmap
+# LifeOS — Roadmap vigente
 
-## Propósito
-Administrador personal tradicional para un grupo pequeño y cerrado. Cada integrante utiliza su propia instalación y mantiene sus datos independientes.
+## Etapa 0 — Preparación técnica
+- [x] Auditar el repositorio y confirmar estado de CI/deploy.
+- [ ] Actualizar documentación y criterios de alcance.
+- [ ] Crear lockfile reproducible mediante npm.
+- [ ] Definir estrategia de migraciones y fixtures.
+- [ ] Refactor incremental de la estructura.
+- [ ] Añadir pruebas de regresión para tareas, hábitos y respaldos.
 
-## Principios
-- Exclusivamente iPhone, como PWA instalable desde Safari.
-- Costo objetivo: $0.
-- Offline-first y almacenamiento local.
-- Respaldos manuales; sin cuentas, backend ni sincronización automática.
-- Diseño Dark Premium, español y semana desde lunes.
-- Cambios pequeños, revisables y documentados.
+## Etapa 1 — Fundamentos de interfaz
+- [ ] Navegación inferior y sección Más.
+- [ ] Inicio: accesos rápidos fijos y resumen diario.
+- [ ] Configuración persistente.
+- [ ] Temas oscuro, claro y verde.
+- [ ] Tamaño de texto y reducción de animaciones.
+- [ ] Accesibilidad y estados vacíos coherentes.
 
-## Etapa 1 — Fundamentos y publicación
-- [x] Crear estructura React, TypeScript y Vite.
-- [x] Configurar PWA y despliegue en GitHub Pages.
-- [x] Publicar primera versión.
-- [ ] Generar y versionar package-lock.json.
-- [ ] Validar instalación, persistencia y modo offline en iPhone real.
+## Etapa 2 — Organización
+- [ ] Subtareas y dependencias.
+- [ ] Etiquetas globales.
+- [ ] Favoritos.
+- [ ] Archivo y papelera de 30 días.
+- [ ] Plantillas.
+- [ ] Buscador global con controles de privacidad.
 
-## Etapa 2 — Tareas y recuperación
-- [x] Crear, completar, editar y eliminar tareas.
-- [x] Añadir fechas límite, prioridades, búsqueda y filtros.
-- [x] Validar fechas y consistencia de respaldos.
-- [x] Restaurar respaldos dentro de una transacción.
-- [x] Integrar hoja de compartir de iOS cuando esté disponible.
-- [ ] Probar respaldos en iPhone real.
-- [ ] Diseñar cifrado opcional.
+## Etapa 3 — Agenda
+- [ ] Eventos con horario opcional, ubicación, descripción y repetición.
+- [ ] Vista mensual.
+- [ ] Vista semanal.
+- [ ] Vista cronológica diaria.
+- [ ] Vista de próximos eventos.
 
-## Etapa 3 — Hábitos
-- [x] Crear, editar y eliminar hábitos.
-- [x] Definir frecuencia por días de la semana.
-- [x] Registrar cumplimiento diario y permitir desmarcarlo.
-- [ ] Vista de historial semanal/mensual.
-- [ ] Resumen de consistencia sin métricas engañosas.
+## Etapa 4 — Hábitos, objetivos y proyectos
+- [ ] Historial y calendario de hábitos.
+- [ ] Reflexiones opcionales.
+- [ ] Estadísticas semanales y mensuales.
+- [ ] Objetivos.
+- [ ] Proyectos y tareas relacionadas.
+- [ ] Progreso automático basado en tareas.
 
-## Etapa 4 — Agenda y objetivos
-- [ ] Diseñar eventos con fecha local, horario opcional y notas.
-- [ ] Implementar vistas de agenda por día y semana.
-- [ ] Diseñar objetivos y pasos asociados.
-- [ ] Conectar agenda y objetivos con la pantalla de inicio sin convertirla en un hub.
+## Etapa 5 — Notas y diario
+- [ ] Notas, etiquetas y favoritos.
+- [ ] Diario por fecha.
+- [ ] Calendario y búsqueda.
+- [ ] Preguntas de reflexión opcionales.
+- [ ] Protección individual.
 
-## Etapa 5 — Calidad
-- [ ] Pruebas de servicios y persistencia IndexedDB.
-- [ ] Generar lockfile y revisar dependencias.
-- [ ] Revisar accesibilidad y VoiceOver.
-- [ ] Probar offline, instalación, actualización y persistencia en iPhone.
-- [ ] Documentar recuperación y límites de almacenamiento.
+## Etapa 6 — Seguridad y recuperación
+- [ ] PIN general y por sección.
+- [ ] Política de recuperación del PIN.
+- [ ] Cifrado de datos privados.
+- [ ] Respaldo cifrado con contraseña.
+- [ ] Validación y restauración seguras.
+- [ ] Avisos de respaldo manual.
+
+## Etapa 7 — Integración y pruebas
+- [ ] Pruebas integrales y migraciones desde datos reales ficticios.
+- [ ] Instalación, persistencia y offline en iPhone.
+- [ ] Pruebas de archivos y respaldos.
+- [ ] VoiceOver, contraste y tamaños táctiles.
+- [ ] Actualización PWA.
+- [ ] Documentación final.
 
 ## Fuera del alcance actual
-- Sincronización automática, backend y cuentas.
-- Aplicación de escritorio.
-- Recordatorios push.
-- Funciones sociales o publicación como producto comercial.
-
-Cualquier incorporación futura requiere una decisión explícita nueva.
+Backend, cuentas, sincronización automática, sincronización en segundo plano, escritorio, funciones sociales y notificaciones push dependientes de infraestructura.
