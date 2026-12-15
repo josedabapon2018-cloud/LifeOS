@@ -29,6 +29,13 @@ export const taskSchema = z.object({
   deletedAt: isoDateTime.optional()
 });
 
+export const taskTemplateSchema = z.object({
+  id: z.string().uuid(), name: z.string().trim().min(1).max(100),
+  title: z.string().trim().min(1).max(160), notes: z.string().max(2000).optional(),
+  priority: z.enum(["low","medium","high"]), tags: z.array(z.string().trim().min(1).max(32)).max(20).default([]),
+  createdAt: isoDateTime, updatedAt: isoDateTime
+});
+
 export const goalSchema = z.object({
   id: z.string().uuid(), title: z.string().trim().min(1).max(160),
   description: z.string().max(2000).optional(), targetDate: localDate.optional(),
@@ -104,12 +111,13 @@ const backupDataSchema = z.object({
   notes: z.array(noteSchema).max(20000).default([]),
   journalEntries: z.array(journalEntrySchema).max(10000).default([]),
   goals: z.array(goalSchema).max(2000).default([]),
-  projects: z.array(projectSchema).max(5000).default([])
+  projects: z.array(projectSchema).max(5000).default([]),
+  taskTemplates: z.array(taskTemplateSchema).max(2000).default([])
 });
 
 export const backupSchema = z.object({
   app: z.literal("LifeOS"),
-  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6)]),
+  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7)]),
   exportedAt: isoDateTime,
   data: backupDataSchema
 }).superRefine((backup, context) => {
@@ -118,7 +126,7 @@ export const backupSchema = z.object({
     ["habits", backup.data.habits],
     ["habitEntries", backup.data.habitEntries],
     ["events", backup.data.events], ["notes", backup.data.notes], ["journalEntries", backup.data.journalEntries],
-    ["goals", backup.data.goals], ["projects", backup.data.projects]
+    ["goals", backup.data.goals], ["projects", backup.data.projects], ["taskTemplates", backup.data.taskTemplates]
   ] as const;
 
   for (const [name, records] of collections) {
@@ -203,4 +211,5 @@ export type Note = z.infer<typeof noteSchema>;
 export type JournalEntry = z.infer<typeof journalEntrySchema>;
 export type Goal = z.infer<typeof goalSchema>;
 export type Project = z.infer<typeof projectSchema>;
+export type TaskTemplate = z.infer<typeof taskTemplateSchema>;
 export type Backup = z.infer<typeof backupSchema>;

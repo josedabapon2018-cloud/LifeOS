@@ -5,7 +5,7 @@ import {
   Pencil, Plus, Search, Settings2, Sparkles, Trash2, X
 } from "lucide-react";
 import { db, requestPersistentStorage } from "./database/db";
-import type { CalendarEvent, Goal, Habit, HabitEntry, JournalEntry, Note, Task } from "./domain/schemas";
+import type { CalendarEvent, Goal, Habit, HabitEntry, JournalEntry, Note, Task, TaskTemplate } from "./domain/schemas";
 import { downloadBackup, restoreBackup } from "./services/backup";
 import { archiveTask, createTask, deleteTask, listDeletedTasks, purgeExpiredTasks, restoreTask, toggleFavoriteTask, toggleTask, unarchiveTask, updateTask } from "./services/tasks";
 import { createHabit, deleteHabit, saveHabitReflection, toggleHabitEntry, updateHabit } from "./services/habits";
@@ -14,11 +14,13 @@ import { loadPreferences, savePreferences, type Preferences } from "./services/p
 import { archiveNote, createNote, deleteNote, updateNote } from "./services/notes";
 import { listJournalEntries, saveJournalEntry } from "./services/journal";
 import { createGoal, createProject, listGoals, listProjectSummaries, type ProjectSummary } from "./services/projects";
+import { createTaskTemplate, deleteTaskTemplate, listTaskTemplates } from "./services/task-templates";
 
 type Tab = "home" | "tasks" | "calendar" | "habits" | "settings" | "notes" | "journal" | "projects";
 type TaskFilter = "all" | "pending" | "completed" | "archived";
 type Priority = Task["priority"];
 type CalendarView = "month" | "week" | "day" | "upcoming";
+type GlobalResult = { type: "task" | "event" | "note" | "habit" | "project" | "goal"; id: string; title: string; detail: string };
 
 const WEEKDAYS = [
   { value: 1, label: "L" }, { value: 2, label: "M" }, { value: 3, label: "X" },
@@ -125,6 +127,9 @@ export default function App() {
   const [goalTitle, setGoalTitle] = useState("");
   const [goalDescription, setGoalDescription] = useState("");
   const [goalDate, setGoalDate] = useState("");
+  const [taskTemplates, setTaskTemplates] = useState<TaskTemplate[]>([]);
+  const [templateName, setTemplateName] = useState("");
+  const [globalQuery, setGlobalQuery] = useState("");
   const [deletedTasks, setDeletedTasks] = useState<Task[]>([]);
   const [filter, setFilter] = useState<TaskFilter>("all");
   const [search, setSearch] = useState("");
@@ -166,6 +171,7 @@ export default function App() {
   }
 
   async function refreshDeleted() { setDeletedTasks(await listDeletedTasks()); }
+  async function refreshTemplates() { setTaskTemplates(await listTaskTemplates()); }
   async function refreshProjects() {
     const [items, goalItems] = await Promise.all([listProjectSummaries(), listGoals()]);
     setProjects(items); setGoals(goalItems);
@@ -213,6 +219,7 @@ export default function App() {
     void refreshNotes().catch(() => setMessage("No se pudieron cargar tus notas."));
     void refreshJournal().catch(() => setMessage("No se pudo cargar tu diario."));
     void refreshProjects().catch(() => setMessage("No se pudieron cargar tus proyectos."));
+    void refreshTemplates().catch(() => setMessage("No se pudieron cargar las plantillas."));
     void requestPersistentStorage();
   }, []);
 
@@ -471,6 +478,31 @@ export default function App() {
     }
   }
 
+  async function saveCurrentTaskTemplate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!templateName.trim() || !title.trim() || busy) return;
+    setBusy(true);
+    try {
+      await createTaskTemplate(templateName, title, priority, [...new Set(taskTags.split(",").map((tag)=>tag.trim()).filter(Boolean))]);
+      setTemplateName(""); await refreshTemplates(); setMessage("Plantilla guardada.");
+    } catch { setMessage("No se pudo guardar la plantilla."); }
+    finally { setBusy(false); }
+  }
+
+  function applyTaskTemplate(template: TaskTemplate) {
+    setTitle(template.title); setPriority(template.priority); setTaskTags(template.tags.join(", "));
+    setDueDate(""); setTaskParentId(""); setTaskDependencies([]); setTaskProjectId("");
+    setEditingId(null); setTab("tasks"); window.scrollTo({top:0,behavior:"smooth"});
+  }
+
+  function openGlobalResult(result: GlobalResult) {
+    if (result.type === "task") { const item=tasks.find((x)=>x.id===result.id); if(item) beginEdit(item); }
+    else if (result.type === "event") { const item=events.find((x)=>x.id===result.id); if(item){setTab("calendar");beginEditEvent(item);} }
+    else if (result.type === "note") { const item=notes.find((x)=>x.id===result.id); if(item){setNoteTitle(item.title);setNoteContent(item.content);setNoteTags(item.tags.join(", "));setEditingNoteId(item.id);setTab("notes");} }
+    else if (result.type === "habit") { const item=habits.find((x)=>x.id===result.id); if(item){beginEditHabit(item);setTab("habits");} }
+    else setTab("projects");
+  }
+
   async function saveNote(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!noteTitle.trim() || busy) return;
@@ -498,6 +530,20 @@ export default function App() {
     } catch (error) { setMessage(error instanceof Error ? error.message : "No se pudo guardar el diario."); }
     finally { setBusy(false); }
   }
+
+  const globalResults: GlobalResult[] = (() => {
+    const query=globalQuery.trim().toLocaleLowerCase("es");
+    if(!query)return [];
+    const matches=(value:string)=>value.toLocaleLowerCase("es").includes(query);
+    return [
+      ...tasks.filter((x)=>!x.deletedAt&&!x.archivedAt&&(matches(x.title)||x.tags.some(matches))).map((x)=>({type:"task" as const,id:x.id,title:x.title,detail:"Tarea"})),
+      ...events.filter((x)=>!x.deletedAt&&(matches(x.title)||matches(x.location??"")||matches(x.description??""))).map((x)=>({type:"event" as const,id:x.id,title:x.title,detail:"Agenda"})),
+      ...notes.filter((x)=>matches(x.title)||x.tags.some(matches)).map((x)=>({type:"note" as const,id:x.id,title:x.title,detail:"Nota"})),
+      ...habits.filter((x)=>matches(x.name)).map((x)=>({type:"habit" as const,id:x.id,title:x.name,detail:"Hábito"})),
+      ...projects.filter((x)=>matches(x.project.title)||matches(x.project.description??"")).map((x)=>({type:"project" as const,id:x.project.id,title:x.project.title,detail:"Proyecto"})),
+      ...goals.filter((x)=>matches(x.title)||matches(x.description??"")).map((x)=>({type:"goal" as const,id:x.id,title:x.title,detail:"Objetivo"}))
+    ].slice(0,30);
+  })();
 
   return <div className={`shell theme-${preferences.theme}`} data-font-size={preferences.fontSize} data-reduce-motion={preferences.reduceMotion}>
     <header className="topbar">
@@ -551,6 +597,14 @@ export default function App() {
           </div>
         </div>
         <TaskList tasks={visibleTasks} onToggle={changeTask} onEdit={beginEdit} onDelete={removeTask} onFavorite={favoriteTask} onArchive={archiveTaskItem} />
+        <section className="preferences-panel template-panel">
+          <h2>Plantillas de tareas</h2>
+          <form onSubmit={saveCurrentTaskTemplate}>
+            <label className="preference-row">Nombre de la plantilla<input value={templateName} onChange={(e)=>setTemplateName(e.target.value)} maxLength={100} placeholder="Ej. Preparar prueba" /></label>
+            <button className="primary" type="submit" disabled={!templateName.trim()||!title.trim()||busy}>Guardar tarea actual como plantilla</button>
+          </form>
+          {taskTemplates.map((template)=><div className="trash-row" key={template.id}><span>{template.name}</span><button onClick={()=>applyTaskTemplate(template)}>Usar</button><button onClick={()=>void deleteTaskTemplate(template).then(refreshTemplates)}>Eliminar</button></div>)}
+        </section>
       </>}
       {tab === "calendar" && <>
         <p className="eyebrow">PLANIFICACIÓN</p>
@@ -692,6 +746,12 @@ export default function App() {
         <section className="preferences-panel" aria-labelledby="trash-title">
           <h2 id="trash-title">Papelera · 30 días</h2>
           {!deletedTasks.length ? <p className="muted">No hay tareas en la papelera.</p> : deletedTasks.map((task) => <div className="trash-row" key={task.id}><span>{task.title}</span><button onClick={() => void restoreDeletedTask(task)}>Restaurar</button></div>)}
+        </section>
+        <section className="preferences-panel global-search-panel">
+          <h2>Buscar en LifeOS</h2>
+          <div className="search-box"><Search size={16}/><input value={globalQuery} onChange={(e)=>setGlobalQuery(e.target.value)} placeholder="Tareas, notas, eventos, hábitos..." aria-label="Buscar en LifeOS"/></div>
+          {globalQuery.trim() && (globalResults.length ? <ul className="global-results">{globalResults.map((result)=><li key={result.type+result.id}><button onClick={()=>openGlobalResult(result)}><small>{result.detail}</small><b>{result.title}</b></button></li>)}</ul> : <p className="muted">No se encontraron resultados.</p>)}
+          <p className="muted search-privacy">El diario queda fuera de la búsqueda global para mantenerlo separado.</p>
         </section>
         <section className="preferences-panel" aria-labelledby="appearance-title">
           <h2>Espacios personales</h2><div className="personal-links"><button onClick={() => setTab("notes")}>Abrir notas</button><button onClick={() => setTab("journal")}>Abrir diario</button><button onClick={() => setTab("projects")}>Objetivos y proyectos</button></div>

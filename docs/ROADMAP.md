@@ -13,7 +13,7 @@
 - [x] Subtareas y dependencias con validación de ciclos.
 - [x] Etiquetas de tareas, favoritos y archivo.
 - [x] Papelera de tareas con retención de 30 días.
-- [ ] Plantillas y buscador global.
+- [x] Plantillas de tareas y buscador global con exclusión del diario.
 
 ## Etapa 3 — Agenda
 - [x] CRUD, recurrencias y vistas Mes/Semana/Día/Próximos.

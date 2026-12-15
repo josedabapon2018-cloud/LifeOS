@@ -1,8 +1,8 @@
 import Dexie, { type EntityTable } from "dexie";
-import type { CalendarEvent, Goal, Habit, HabitEntry, JournalEntry, Note, Project, Task } from "../domain/schemas";
+import type { CalendarEvent, Goal, Habit, HabitEntry, JournalEntry, Note, Project, Task, TaskTemplate } from "../domain/schemas";
 
 export const DATABASE_NAME = "lifeos-local";
-export const DATABASE_VERSION = 6;
+export const DATABASE_VERSION = 7;
 
 class LifeOSDatabase extends Dexie {
   tasks!: EntityTable<Task, "id">;
@@ -13,6 +13,7 @@ class LifeOSDatabase extends Dexie {
   journalEntries!: EntityTable<JournalEntry, "id">;
   goals!: EntityTable<Goal, "id">;
   projects!: EntityTable<Project, "id">;
+  taskTemplates!: EntityTable<TaskTemplate, "id">;
 
   constructor() {
     super(DATABASE_NAME);
@@ -58,6 +59,17 @@ class LifeOSDatabase extends Dexie {
       journalEntries: "id, &date, updatedAt",
       goals: "id, title, targetDate, updatedAt, deletedAt",
       projects: "id, title, goalId, updatedAt, archivedAt, deletedAt"
+    });
+    this.version(7).stores({
+      tasks: "id, dueDate, completed, updatedAt, deletedAt, archivedAt, favorite, parentId, projectId, *tags",
+      habits: "id, name, updatedAt, deletedAt, archivedAt, pausedUntil",
+      habitEntries: "id, [habitId+date], habitId, date, updatedAt",
+      events: "id, startDate, updatedAt, deletedAt",
+      notes: "id, title, favorite, updatedAt, archivedAt, deletedAt",
+      journalEntries: "id, &date, updatedAt",
+      goals: "id, title, targetDate, updatedAt, deletedAt",
+      projects: "id, title, goalId, updatedAt, archivedAt, deletedAt",
+      taskTemplates: "id, name, updatedAt"
     });
     this.version(6).stores({
       tasks: "id, dueDate, completed, updatedAt, deletedAt, archivedAt, favorite, parentId, projectId, *tags",

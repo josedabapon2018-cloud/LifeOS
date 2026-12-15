@@ -54,7 +54,7 @@ describe("agenda local", () => {
       recurrence: "none"
     });
     const backup = await createBackup();
-    expect(backup.schemaVersion).toBe(6);
+    expect(backup.schemaVersion).toBe(7);
     expect(backup.data.events).toHaveLength(1);
 
     const legacy = {

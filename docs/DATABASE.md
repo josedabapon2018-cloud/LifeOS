@@ -27,7 +27,7 @@ Los esquemas exactos implementados en `src/domain/` y `src/database/` son la fue
 | Note | Notas |
 | JournalEntry | Diario privado |
 | Tag | Etiquetas compartidas |
-| Template | Plantillas |
+| Template | Plantillas de tareas reutilizables. |
 | UserPreference | Apariencia y preferencias |
 | SecuritySettings | Parámetros de protección, nunca secretos en claro |
 | BackupMetadata | Metadatos locales del último respaldo |
