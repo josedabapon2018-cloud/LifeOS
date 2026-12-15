@@ -138,6 +138,18 @@ export const backupSchema = z.object({
       context.addIssue({ code: "custom", path: ["data", "tasks", index, "dependsOn"], message: "El respaldo contiene dependencias circulares." });
     }
   });
+  backup.data.tasks.forEach((task, index) => {
+    let parent = task.parentId ? taskMap.get(task.parentId) : undefined;
+    const seen = new Set<string>([task.id]);
+    while (parent) {
+      if (seen.has(parent.id)) {
+        context.addIssue({ code: "custom", path: ["data", "tasks", index, "parentId"], message: "El respaldo contiene una jerarquía circular de subtareas." });
+        break;
+      }
+      seen.add(parent.id);
+      parent = parent.parentId ? taskMap.get(parent.parentId) : undefined;
+    }
+  });
 
   const journalDates = new Set<string>();
   backup.data.journalEntries.forEach((entry, index) => {

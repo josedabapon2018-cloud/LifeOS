@@ -192,11 +192,11 @@ export default function App() {
     void requestPersistentStorage();
   }, []);
 
-  const pending = useMemo(() => tasks.filter((task) => !task.completed).length, [tasks]);
-  const completed = tasks.length - pending;
+  const pending = useMemo(() => tasks.filter((task) => !task.completed && !task.archivedAt && !task.deletedAt).length, [tasks]);
+  const completed = tasks.filter((task) => task.completed && !task.archivedAt && !task.deletedAt).length;
   const visibleTasks = useMemo(() => tasks.filter((task) => {
-    const matchesFilter = filter === "all" ||
-      (filter === "pending" && !task.completed) ||
+    const matchesFilter = (filter === "all" && !task.archivedAt) ||
+      (filter === "pending" && !task.completed && !task.archivedAt) ||
       (filter === "completed" && task.completed && !task.archivedAt) ||
       (filter === "archived" && Boolean(task.archivedAt));
     const matchesSearch = task.title.toLocaleLowerCase("es").includes(search.trim().toLocaleLowerCase("es")) ||
@@ -251,7 +251,11 @@ export default function App() {
   }
 
   async function favoriteTask(task: Task) { await toggleFavoriteTask(task); await refreshTasks(); }
-  async function archiveTaskItem(task: Task) { await archiveTask(task); await refreshTasks(); }
+  async function archiveTaskItem(task: Task) {
+    if (task.archivedAt) await unarchiveTask(task);
+    else await archiveTask(task);
+    await refreshTasks();
+  }
   async function restoreDeletedTask(task: Task) { await restoreTask(task); await refreshDeleted(); await refreshTasks(); }
 
   async function changeTask(task: Task) {
@@ -662,7 +666,7 @@ function TaskList({ tasks, onToggle, onEdit, onDelete, onFavorite, onArchive }: 
       {task.tags.map((tag) => <span key={tag}>#{tag}</span>)}
     </span></div>
     <button className="task-action" onClick={() => onFavorite(task)} aria-label={task.favorite ? "Quitar favorito" : "Marcar favorito"}><Star size={15} fill={task.favorite ? "currentColor" : "none"} /></button>
-    <button className="task-action" onClick={() => onArchive(task)} aria-label="Archivar tarea"><Archive size={15} /></button>
+    <button className="task-action" onClick={() => onArchive(task)} aria-label={task.archivedAt ? "Desarchivar tarea" : "Archivar tarea"}><Archive size={15} /></button>
     <button className="task-action" onClick={() => onEdit(task)} aria-label={`Editar ${task.title}`}><Pencil size={16} /></button>
     <button className="task-action danger" onClick={() => onDelete(task)} aria-label={`Eliminar ${task.title}`}><Trash2 size={16} /></button>
   </li>)}</ul>;
