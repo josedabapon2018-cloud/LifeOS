@@ -49,7 +49,7 @@ async function decryptWithKey(value: string, key: CryptoKey): Promise<string> {
   return new TextDecoder().decode(decrypted);
 }
 
-export function hasSecurityPin(): boolean { return Boolean(configCache ?? readConfig()); }
+export function hasSecurityPin(): boolean { configCache = readConfig(); return Boolean(configCache); }
 export function isSecurityUnlocked(): boolean { return activeKey !== null; }
 export function lockSecurity(): void { activeKey = null; }
 
@@ -103,7 +103,8 @@ export async function setupSecurityPin(pin: string): Promise<void> {
 export async function unlockSecurityPin(pin: string): Promise<void> {
   validatePin(pin);
   checkRateLimit();
-  const config = configCache ?? readConfig();
+  const config = readConfig();
+  configCache = config;
   if (!config) throw new Error("La protección no está configurada.");
   try {
     const key = await derive(pin, decode(config.salt), config.iterations);
