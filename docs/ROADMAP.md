@@ -1,45 +1,40 @@
 # LifeOS — Roadmap vigente
 
-## Etapa 0 — Preparación técnica
-- [x] Auditoría y documentación inicial.
-- [ ] Lockfile reproducible generado por npm y verificado con npm ci.
-- [x] Pruebas de regresión iniciales para tareas, hábitos y respaldos.
+## Etapa 0 — Preparación
+- [x] Auditoría, documentación y pruebas iniciales.
+- [ ] Lockfile reproducible y npm ci.
 - [ ] Refactor incremental de App.tsx y fixtures de migración.
 
-## Etapa 1 — Fundamentos de interfaz
-- [x] Navegación inferior.
-- [x] Inicio con accesos rápidos y resumen de tareas.
-- [x] Preferencias persistentes de tema, tamaño de texto y reducción de movimiento.
+## Etapa 1 — Interfaz
+- [x] Inicio, navegación, preferencias y temas.
 - [ ] Accesibilidad completa y resumen diario ampliado.
 
 ## Etapa 2 — Organización
-- [ ] Subtareas y dependencias.
-- [ ] Etiquetas globales, favoritos, archivo y papelera de 30 días.
-- [ ] Plantillas y buscador global con privacidad.
+- [ ] Subtareas y dependencias con validación de ciclos.
+- [ ] Etiquetas globales, favoritos y papelera de 30 días.
+- [ ] Plantillas y buscador global respetando privacidad.
 
 ## Etapa 3 — Agenda
-- [x] CRUD, eventos con horario opcional, ubicación, descripción y repetición.
-- [x] Vistas mensual, semanal, diaria y próximos eventos.
-- [ ] Mejoras de agenda y validación en iPhone.
+- [x] CRUD, recurrencias y vistas Mes/Semana/Día/Próximos.
+- [ ] Vista semanal horaria y validación en iPhone.
 
 ## Etapa 4 — Hábitos, objetivos y proyectos
-- [ ] Historial/calendario, reflexiones opcionales y estadísticas.
-- [ ] Objetivos y proyectos relacionados.
-- [ ] Progreso automático basado en tareas.
+- [x] Seguimiento básico semanal.
+- [ ] Historial/calendario, pausas, reflexiones y estadísticas.
+- [ ] Objetivos/proyectos y progreso derivado.
 
 ## Etapa 5 — Notas y diario
-- [ ] Notas, etiquetas, favoritos, diario por fecha, calendario y búsqueda.
-- [ ] Preguntas opcionales y protección individual.
+- [x] Notas locales con etiquetas, favoritos y archivo.
+- [x] Diario local por fecha y respaldo.
+- [ ] Prompts opcionales y bloqueo individual.
 
 ## Etapa 6 — Seguridad
-- [ ] PIN general y por sección; recuperación explícita.
-- [ ] Cifrado de datos privados.
+- [ ] PIN general/sección, recuperación y cifrado.
 - [ ] Respaldo cifrado autenticado y avisos manuales.
 
 ## Etapa 7 — Integración
-- [ ] Migraciones con fixtures y pruebas integrales.
-- [ ] Instalación, persistencia y offline en iPhone.
-- [ ] VoiceOver, contraste, tamaños táctiles y actualización PWA.
+- [ ] Migraciones con fixtures, pruebas integrales y accesibilidad.
+- [ ] Validación real PWA/offline/VoiceOver en iPhone.
 
 ## Fuera del alcance
 Backend, cuentas, sincronización automática/en segundo plano, escritorio, funciones sociales y push.

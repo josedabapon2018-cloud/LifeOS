@@ -4,14 +4,15 @@ import { backupSchema, type Backup } from "../domain/schemas";
 const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
 
 export async function createBackup(): Promise<Backup> {
-  const [tasks, habits, habitEntries, events] = await Promise.all([
-    db.tasks.toArray(), db.habits.toArray(), db.habitEntries.toArray(), db.events.toArray()
+  const [tasks, habits, habitEntries, events, notes, journalEntries] = await Promise.all([
+    db.tasks.toArray(), db.habits.toArray(), db.habitEntries.toArray(), db.events.toArray(),
+    db.notes.toArray(), db.journalEntries.toArray()
   ]);
   return backupSchema.parse({
     app: "LifeOS",
-    schemaVersion: 2,
+    schemaVersion: 3,
     exportedAt: new Date().toISOString(),
-    data: { tasks, habits, habitEntries, events }
+    data: { tasks, habits, habitEntries, events, notes, journalEntries }
   });
 }
 
@@ -58,15 +59,21 @@ export async function restoreBackup(file: File): Promise<void> {
 
   const backup = backupSchema.parse(raw);
   const events = backup.data.events ?? [];
+  const notes = backup.data.notes ?? [];
+  const journalEntries = backup.data.journalEntries ?? [];
 
-  await db.transaction("rw", db.tasks, db.habits, db.habitEntries, db.events, async () => {
+  await db.transaction("rw", [db.tasks, db.habits, db.habitEntries, db.events, db.notes, db.journalEntries], async () => {
     await db.tasks.clear();
     await db.habits.clear();
     await db.habitEntries.clear();
     await db.events.clear();
+    await db.notes.clear();
+    await db.journalEntries.clear();
     await db.tasks.bulkPut(backup.data.tasks);
     await db.habits.bulkPut(backup.data.habits);
     await db.habitEntries.bulkPut(backup.data.habitEntries);
     await db.events.bulkPut(events);
+    await db.notes.bulkPut(notes);
+    await db.journalEntries.bulkPut(journalEntries);
   });
 }
