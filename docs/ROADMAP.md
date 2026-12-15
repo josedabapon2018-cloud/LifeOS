@@ -1,57 +1,61 @@
 # LifeOS — Roadmap
 
 ## Propósito
-LifeOS es un administrador personal tradicional para un grupo pequeño y cerrado de personas. Cada integrante tendrá su propio espacio privado e independiente. No es una red social, un producto público ni un servicio comercial.
+Administrador personal tradicional para un grupo pequeño y cerrado. Cada integrante utiliza su propia instalación y mantiene sus datos independientes. El repositorio de código puede ser público; los datos de usuarios y respaldos nunca deben publicarse.
 
 ## Principios
-- Uso personal y privado; sin registro público ni crecimiento abierto.
-- Costo objetivo: $0. No depender de funciones pagadas para el funcionamiento esencial.
-- Experiencia offline-first: las funciones locales deben seguir disponibles sin conexión.
-- Cada persona controla sus propios datos.
-- La aplicación organiza información ingresada por sus usuarios; no decide sus prioridades ni dirige sus vidas.
+- Exclusivamente iPhone.
+- PWA instalable desde Safari.
+- Costo objetivo: $0.
+- Offline-first y almacenamiento local.
+- Respaldos manuales; sin cuentas, backend ni sincronización automática por ahora.
+- Diseño Dark Premium, en español y con semana desde lunes.
 - Cambios pequeños, revisables y documentados.
 
-## Etapas
+## Etapa 0 — Decisiones y alcance
+- [x] Definir propósito y grupo cerrado.
+- [x] Definir iPhone como única plataforma.
+- [x] Elegir almacenamiento local y respaldos manuales para la primera etapa.
+- [x] Definir diseño Dark Premium.
+- [x] Crear documentación inicial.
 
-### Etapa 0 — Fundamentos
-- [x] Crear repositorio privado.
-- [ ] Documentar arquitectura, datos, seguridad y decisiones.
-- [ ] Definir alcance exacto de la primera versión.
-- [ ] Acordar flujo de trabajo entre Mati, ChatGPT y Claude.
+## Etapa 1 — Fundamentos de aplicación
+- [x] Crear estructura React, TypeScript y Vite.
+- [x] Configurar PWA de forma inicial.
+- [x] Crear navegación inferior para iPhone.
+- [x] Crear base visual inicial.
+- [ ] Instalar dependencias y generar lockfile.
+- [ ] Ejecutar build y pruebas.
+- [ ] Validar PWA en un iPhone real.
 
-### Etapa 1 — Base técnica y diseño
-- [ ] Crear aplicación base con React, TypeScript y Vite.
-- [ ] Configurar PWA y estructura de navegación.
-- [ ] Implementar sistema visual Dark Premium.
-- [ ] Preparar pruebas y convenciones de código.
+## Etapa 2 — Datos y respaldos
+- [x] Crear primera base IndexedDB con Dexie.
+- [x] Crear esquemas iniciales con Zod.
+- [x] Crear exportación e importación JSON inicial.
+- [ ] Probar persistencia y restauración.
+- [ ] Mejorar respaldo para Guardar en Archivos en iOS.
+- [ ] Evaluar cifrado de respaldos.
 
-### Etapa 2 — Persistencia local
-- [ ] Diseñar esquema inicial de datos.
-- [ ] Implementar almacenamiento local con IndexedDB.
-- [ ] Añadir exportación e importación manual de respaldos.
-- [ ] Verificar funcionamiento sin conexión.
+## Etapa 3 — Módulos funcionales
+- [x] Crear operaciones iniciales de tareas.
+- [ ] Completar tareas (fechas, prioridades, edición y filtros).
+- [ ] Implementar hábitos y registros diarios.
+- [ ] Implementar calendario y eventos.
+- [ ] Implementar objetivos.
+- [ ] Completar panel de inicio.
+- [ ] Añadir estadísticas cuando existan datos suficientes.
 
-### Etapa 3 — Módulos principales
-- [ ] Inicio / panel general.
-- [ ] Tareas.
-- [ ] Calendario.
-- [ ] Objetivos.
-- [ ] Hábitos.
-- [ ] Estadísticas.
-- [ ] Configuración.
-
-### Etapa 4 — Calidad y estabilidad
+## Etapa 4 — Calidad
 - [ ] Pruebas de funciones críticas.
 - [ ] Manejo de errores y recuperación.
-- [ ] Accesibilidad y adaptación a móvil/escritorio.
-- [ ] Verificar respaldos y restauración.
+- [ ] Accesibilidad y navegación con VoiceOver.
+- [ ] Pruebas offline, instalación, actualización y persistencia en iPhone.
+- [ ] Documentación de instalación y recuperación.
 
-### Etapa 5 — Sincronización privada
-- [ ] Evaluar proveedor y límites gratuitos vigentes.
-- [ ] Diseñar autenticación y separación estricta de datos.
-- [ ] Implementar sincronización automática cuando haya conexión.
-- [ ] Gestionar conflictos, reintentos y estados de sincronización.
-- [ ] Mantener exportación/importación manual como alternativa.
+## Fuera del alcance actual
+- Sincronización automática, backend y cuentas.
+- Aplicación de escritorio.
+- Recordatorios push.
+- Estadísticas avanzadas.
 
-## Regla de avance
-No marcar una tarea como terminada hasta que esté implementada, revisada y probada. Registrar decisiones y cambios relevantes en `DECISIONS.md` y el avance real en `PROGRESS.md`.
+Cualquier incorporación futura requiere una decisión explícita nueva.

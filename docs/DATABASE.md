@@ -1,38 +1,34 @@
 # LifeOS — Datos y almacenamiento
 
-## Objetivo
-Definir cómo se almacenan los datos de forma privada, recuperable y compatible con el funcionamiento offline.
+## Decisión vigente
+La primera etapa utiliza almacenamiento local en IndexedDB mediante Dexie. No hay cuentas, backend ni sincronización automática. Cada instalación mantiene su propia base de datos.
 
-## Principios
-- Cada usuario tiene un espacio de datos independiente.
-- Guardar solo la información necesaria para las funciones elegidas.
-- Preferir identificadores estables y fechas normalizadas.
-- Validar datos antes de guardarlos.
-- Facilitar exportación, importación y recuperación.
-- No compartir datos entre integrantes por defecto.
+## Entidades iniciales
+- **Task:** id, title, notes opcional, dueDate opcional, priority, completed, createdAt, updatedAt y deletedAt opcional.
+- **Habit:** id, name, weekdays, createdAt, updatedAt y deletedAt opcional.
+- **HabitEntry:** id, habitId, date, completed, createdAt y updatedAt.
+- **CalendarEvent, Goal y preferencias:** pendientes de diseño e implementación.
 
-## Persistencia local
-La primera implementación usará IndexedDB, encapsulada detrás de una capa de repositorios. La interfaz no debe manipular directamente las tablas o stores.
-
-## Entidades iniciales (propuesta)
-- **Task:** título, descripción opcional, estado, prioridad opcional, fechas y marcas de creación/actualización.
-- **CalendarEvent:** título, inicio, fin opcional, descripción opcional y marcas de auditoría.
-- **Goal:** título, descripción opcional, estado, fecha objetivo opcional y progreso si corresponde.
-- **Habit:** nombre, descripción opcional, configuración de frecuencia y estado.
-- **HabitEntry:** referencia a hábito, fecha y registro de cumplimiento.
-- **UserPreferences:** preferencias de interfaz y configuración local.
-
-Los campos definitivos se decidirán antes de implementar el esquema. No recopilar datos personales que no sean necesarios.
+Los esquemas iniciales están en src/domain/schemas.ts. La base Dexie está en src/database/db.ts.
 
 ## Identificadores y fechas
-- Usar IDs únicos y estables; UUID es una opción.
-- Guardar instantes como timestamps normalizados (UTC) y conservar la zona horaria cuando sea necesaria para interpretar eventos locales.
-- Definir explícitamente cómo se manejan tareas sin fecha, eventos de día completo y cambios de horario.
+- UUID para identificadores.
+- Instantes de auditoría en ISO 8601 UTC.
+- Fechas de día (por ejemplo, hábitos) como texto YYYY-MM-DD, sin convertirlas en instantes UTC.
+- Los esquemas deben validar formato y rangos, no solo presencia de texto.
 
-## Respaldo
-La exportación debe producir un formato versionado e identificable. La importación debe validar estructura y versión antes de modificar datos. Informar al usuario si una importación reemplaza, combina o duplica registros; no sobrescribir silenciosamente.
+## Versionado
+La base local declara DATABASE_VERSION en src/database/db.ts. Toda modificación estructural futura debe incrementar la versión y definir una migración compatible. El respaldo declara schemaVersion independiente.
 
-## Sincronización futura
-Cada registro sincronizable necesitará metadatos adecuados (por ejemplo, createdAt, updatedAt y deletedAt/tombstone). Se debe diseñar una estrategia para conflictos y borrados antes de habilitar sincronización multi-dispositivo.
+## Respaldos
+- Exportar tareas, hábitos y registros a JSON versionado.
+- Validar la estructura completa antes de restaurar.
+- Restaurar dentro de una transacción para evitar estados parciales.
+- La restauración actual reemplaza el contenido local después de confirmación explícita.
+- La exportación actual no cifra el archivo.
+- No guardar respaldos reales en Git ni enviarlos a asistentes.
 
-No incluir credenciales ni tokens en exportaciones. Si se incorporan datos sensibles, revisar el diseño de cifrado y recuperación antes de sincronizarlos.
+La experiencia de descarga/guardado debe probarse en iOS; el enlace de descarga del navegador puede no ser suficiente para una experiencia nativa fluida.
+
+## Evolución futura
+El diseño evita depender de un servidor, pero no implementa sincronización. Si se aprueba en el futuro, habrá que diseñar identidades de dispositivo, conflictos, borrados y autenticación antes de escribir el sistema remoto.

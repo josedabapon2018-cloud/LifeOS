@@ -1,67 +1,57 @@
 # LifeOS — Arquitectura
 
 ## Estado
-Propuesta inicial. Las decisiones técnicas pueden cambiar mediante una entrada en `DECISIONS.md`.
+Arquitectura inicial de una PWA exclusivamente para iPhone. El código actual es una primera base de desarrollo, no una versión validada.
 
-## Enfoque
-Aplicación web instalable (PWA), offline-first, con persistencia local como base. La sincronización remota se incorporará después de validar el uso local.
+## Enfoque confirmado
+- Aplicación instalable desde Safari en iPhone.
+- Experiencia offline-first.
+- IndexedDB como almacenamiento local.
+- Respaldos manuales para recuperación y traslado de datos.
+- Sin cuentas, backend ni sincronización automática en esta etapa.
 
-## Stack propuesto
-- React
-- TypeScript
-- Vite
-- PWA
-- IndexedDB mediante una capa de acceso (por ejemplo, Dexie)
-- Servicio remoto de autenticación y base de datos para sincronización futura (Supabase/PostgreSQL es una opción por evaluar).
+## Stack inicial
+- React + TypeScript estricto.
+- Vite.
+- vite-plugin-pwa.
+- Dexie sobre IndexedDB.
+- Zod para validar datos.
+- Vitest para pruebas.
+- Lucide React para iconografía.
 
-Ninguna dependencia debe considerarse definitiva hasta comprobar mantenimiento, compatibilidad, seguridad y costo real.
+Las versiones declaradas en package.json deben instalarse y probarse antes de considerarse validadas. No agregar dependencias sin justificar su necesidad.
 
-## Capas
-1. **Presentación:** páginas, componentes, navegación y estilos.
-2. **Módulos:** tareas, calendario, objetivos, hábitos, estadísticas y configuración.
-3. **Dominio:** tipos, reglas y validaciones independientes de la interfaz.
-4. **Persistencia local:** repositorios y operaciones sobre IndexedDB.
-5. **Sincronización:** cola de cambios, estado de conexión, reintentos y resolución de conflictos (etapa posterior).
-6. **Servicios externos:** adaptadores para autenticación y almacenamiento remoto, aislados del resto de la aplicación.
+## Límites de arquitectura
+1. **Interfaz:** pantallas, navegación y componentes adaptados a iPhone.
+2. **Dominio:** modelos y reglas de validación independientes de la interfaz.
+3. **Persistencia:** Dexie e IndexedDB, encapsulados en módulos de base de datos y servicios.
+4. **Respaldo:** exportación versionada y restauración validada.
 
-## Estructura objetivo
-```text
-lifeos/
-├── public/
-├── docs/
-├── src/
-│   ├── app/
-│   ├── components/
-│   ├── modules/
-│   │   ├── dashboard/
-│   │   ├── tasks/
-│   │   ├── calendar/
-│   │   ├── goals/
-│   │   ├── habits/
-│   │   ├── statistics/
-│   │   └── settings/
-│   ├── domain/
-│   ├── database/
-│   ├── services/
-│   ├── hooks/
-│   ├── styles/
-│   └── types/
-├── tests/
-├── package.json
-└── README.md
-```
+No crear capas de sincronización ni adaptadores de servicios remotos hasta que exista una decisión nueva que los justifique.
 
-La estructura es orientativa; crear carpetas cuando exista código que las necesite, evitando directorios vacíos sin propósito.
+## Estructura actual
+- src/App.tsx: interfaz inicial y navegación.
+- src/styles.css: estilos globales.
+- src/domain/: esquemas y tipos.
+- src/database/: definición de IndexedDB.
+- src/services/: operaciones de tareas y respaldos.
+- public/: recursos estáticos.
+- docs/: documentación del proyecto.
+
+La estructura puede dividirse por módulos cuando aumente la funcionalidad; evitar carpetas vacías y abstracciones prematuras.
 
 ## Reglas técnicas
-- TypeScript en modo estricto cuando sea viable.
-- Componentes pequeños y responsabilidades claras.
-- La lógica de negocio no debe depender directamente de componentes visuales.
-- Acceso a datos mediante repositorios o servicios definidos; evitar consultas dispersas desde la interfaz.
-- No introducir dependencias sin explicar su función y costo.
-- No guardar secretos, tokens ni credenciales en el repositorio.
-- Toda operación de datos debe contemplar errores y estados vacíos.
-- No asumir que la sincronización está disponible; la app debe degradarse correctamente a modo local.
+- TypeScript estricto.
+- Separar validación, persistencia y presentación.
+- Identificadores UUID estables.
+- Mantener timestamps de creación y actualización.
+- Usar fechas locales YYYY-MM-DD para días de calendario y hábitos; usar UTC para instantes reales.
+- Versionar la base de datos y el formato de respaldo.
+- Validar todos los respaldos antes de modificar datos.
+- No asumir que IndexedDB es permanente ni que está cifrado.
+- No cargar datos personales en servicios externos.
 
-## Offline y sincronización
-La base local es la fuente operativa mientras no exista una sincronización implementada y validada. La sincronización futura debe contemplar identificadores estables, marcas de actualización, borrados, reintentos idempotentes y conflictos. No prometer sincronización perfecta ni sobrescrituras automáticas sin una política definida.
+## PWA e iOS
+El service worker precachea los recursos de la aplicación para permitir su apertura offline después de una carga correcta. Esto no demuestra por sí solo que todos los flujos funcionen sin conexión. La instalación, persistencia, actualizaciones, iconos y respaldos deben probarse en un iPhone real.
+
+No depender de Background Sync ni prometer ejecución en segundo plano.
