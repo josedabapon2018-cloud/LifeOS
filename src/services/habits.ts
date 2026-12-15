@@ -1,5 +1,6 @@
 import { db } from "../database/db";
-import { habitEntrySchema, habitSchema, type Habit } from "../domain/schemas";
+import { habitEntrySchema, habitSchema, type Habit, type HabitEntry } from "../domain/schemas";
+import { decryptPrivateValue, encryptPrivateValue } from "./security";
 
 export type HabitChanges = Pick<Habit, "name" | "weekdays"> & Partial<Pick<Habit, "pausedUntil">>;
 
@@ -36,7 +37,14 @@ export async function saveHabitReflection(habitId: string, date: string, reflect
   const now = new Date().toISOString();
   const entry = habitEntrySchema.parse({
     id: existing?.id ?? crypto.randomUUID(), habitId, date, completed: existing?.completed ?? false,
-    reflection: reflection.trim() || undefined, createdAt: existing?.createdAt ?? now, updatedAt: now
+    reflection: await encryptPrivateValue(reflection.trim() || undefined), createdAt: existing?.createdAt ?? now, updatedAt: now
   });
   await db.habitEntries.put(entry);
+}
+
+export async function listHabitEntries(): Promise<HabitEntry[]> {
+  const entries = await db.habitEntries.toArray();
+  return Promise.all(entries.map(async (entry) => habitEntrySchema.parse({
+    ...entry, reflection: await decryptPrivateValue(entry.reflection)
+  })));
 }

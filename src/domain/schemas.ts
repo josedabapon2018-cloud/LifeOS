@@ -64,20 +64,20 @@ export const habitEntrySchema = z.object({
   habitId: z.string().uuid(),
   date: localDate,
   completed: z.boolean(),
-  reflection: z.string().max(2000).optional(),
+  reflection: z.string().max(4000).optional(),
   createdAt: isoDateTime,
   updatedAt: isoDateTime
 });
 
 export const noteSchema = z.object({
-  id: z.string().uuid(), title: z.string().trim().min(1).max(160),
-  content: z.string().max(20000), tags: z.array(z.string().trim().min(1).max(32)).max(20).default([]),
+  id: z.string().uuid(), title: z.string().trim().min(1).max(1000),
+  content: z.string().max(30000), tags: z.array(z.string().trim().min(1).max(32)).max(20).default([]),
   favorite: z.boolean().default(false), createdAt: isoDateTime, updatedAt: isoDateTime,
   archivedAt: isoDateTime.optional(), deletedAt: isoDateTime.optional()
 });
 export const journalEntrySchema = z.object({
-  id: z.string().uuid(), date: localDate, title: z.string().max(160).optional(),
-  content: z.string().max(20000), createdAt: isoDateTime, updatedAt: isoDateTime
+  id: z.string().uuid(), date: localDate, title: z.string().max(1000).optional(),
+  content: z.string().max(30000), createdAt: isoDateTime, updatedAt: isoDateTime
 });
 
 export const calendarEventSchema = z.object({
