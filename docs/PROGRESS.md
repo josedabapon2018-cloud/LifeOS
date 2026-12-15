@@ -2,32 +2,24 @@
 
 Última actualización: 2026-12-15
 
-## Verificación
-- [x] CI de main: tests y build correctos tras PR #9.
-- [ ] Validación completa en iPhone real.
-- [ ] Lockfile reproducible generado por npm; pendiente por limitación del entorno sin acceso al registry.
-
 ## Implementado
-- [x] PWA, GitHub Pages y persistencia local Dexie/IndexedDB.
-- [x] Tareas básicas: CRUD, fechas, prioridades, búsqueda y filtros.
-- [x] Hábitos básicos: CRUD, programación semanal y registro diario.
-- [x] Respaldos JSON validados y restauración transaccional.
-- [x] Agenda: CRUD, vistas mes/semana/día/próximos, recurrencias y migración Dexie v2.
-- [x] Preferencias persistentes de tema, tamaño de texto y reducción de movimiento.
+- [x] PWA, GitHub Pages, Dexie/IndexedDB y persistencia local.
+- [x] Tareas básicas y seguimiento semanal de hábitos.
+- [x] Agenda CRUD, recurrencias y vistas Mes/Semana/Día/Próximos.
+- [x] Preferencias de tema, tamaño de texto y reducción de movimiento.
+- [x] Notas locales con etiquetas, favoritos y archivo.
+- [x] Diario local con una entrada por fecha.
+- [x] Respaldos manuales JSON v3 con notas y diario; compatibilidad con v1/v2.
 
 ## Pendiente
-- [ ] Subtareas, dependencias, etiquetas, favoritos, archivo, papelera de 30 días y plantillas.
-- [ ] Historial, reflexiones y estadísticas de hábitos.
-- [ ] Objetivos, proyectos y progreso derivado.
-- [ ] Notas y diario.
-- [ ] PIN general/por sección, recuperación y cifrado.
-- [ ] Respaldos cifrados autenticados y avisos de respaldo.
-- [ ] Refactor incremental de App.tsx y fixtures de migración.
-- [ ] Accesibilidad completa y pruebas reales en iPhone.
+- [ ] Subtareas, dependencias, etiquetas globales y plantillas.
+- [ ] Papelera de 30 días y restauración.
+- [ ] Historial/calendario/reflexiones/estadísticas de hábitos y pausa.
+- [ ] Objetivos, proyectos y progreso automático.
+- [ ] PIN general y por sección, recuperación y cifrado.
+- [ ] Respaldo cifrado autenticado y recordatorio manual.
+- [ ] Refactor incremental de App.tsx, fixtures de migración y accesibilidad completa.
+- [ ] Lockfile reproducible (npm ci).
+- [ ] Validación real en iPhone: instalación, persistencia, offline, Archivos y VoiceOver.
 
-## Verificación en iPhone pendiente
-- [ ] Instalar desde Safari; persistencia al cerrar/reabrir y modo avión.
-- [ ] Exportar/restaurar desde Archivos.
-- [ ] VoiceOver, contraste, tamaños táctiles y actualización del service worker.
-
-No confundir implementación, CI automatizado y pruebas reales en iPhone.
+No confundir implementación, CI y pruebas reales en iPhone.

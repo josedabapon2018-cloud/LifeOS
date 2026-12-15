@@ -5,14 +5,16 @@ import {
   Pencil, Plus, Search, Settings2, Sparkles, Trash2, X
 } from "lucide-react";
 import { db, requestPersistentStorage } from "./database/db";
-import type { CalendarEvent, Habit, HabitEntry, Task } from "./domain/schemas";
+import type { CalendarEvent, Habit, HabitEntry, JournalEntry, Note, Task } from "./domain/schemas";
 import { downloadBackup, restoreBackup } from "./services/backup";
 import { createTask, deleteTask, toggleTask, updateTask } from "./services/tasks";
 import { createHabit, deleteHabit, toggleHabitEntry, updateHabit } from "./services/habits";
 import { createCalendarEvent, deleteCalendarEvent, listCalendarEvents, updateCalendarEvent } from "./services/calendar";
 import { loadPreferences, savePreferences, type Preferences } from "./services/preferences";
+import { archiveNote, createNote, deleteNote, updateNote } from "./services/notes";
+import { listJournalEntries, saveJournalEntry } from "./services/journal";
 
-type Tab = "home" | "tasks" | "calendar" | "habits" | "settings";
+type Tab = "home" | "tasks" | "calendar" | "habits" | "settings" | "notes" | "journal";
 type TaskFilter = "all" | "pending" | "completed";
 type Priority = Task["priority"];
 type CalendarView = "month" | "week" | "day" | "upcoming";
@@ -123,6 +125,15 @@ export default function App() {
   const [eventDescription, setEventDescription] = useState("");
   const [eventRecurrence, setEventRecurrence] = useState<CalendarEvent["recurrence"]>("none");
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [noteTitle, setNoteTitle] = useState("");
+  const [noteContent, setNoteContent] = useState("");
+  const [noteTags, setNoteTags] = useState("");
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [journalEntries, setJournalEntries] = useState<JournalEntry[]>([]);
+  const [journalDate, setJournalDate] = useState(localDateISO());
+  const [journalTitle, setJournalTitle] = useState("");
+  const [journalContent, setJournalContent] = useState("");
 
   async function refreshTasks() {
     const items = await db.tasks.filter((task) => !task.deletedAt).toArray();
@@ -138,6 +149,16 @@ export default function App() {
 
   async function refreshEvents() {
     setEvents(await listCalendarEvents());
+  }
+
+  async function refreshNotes() {
+    const items = await db.notes.toArray();
+    setNotes(items.filter((note) => !note.deletedAt && !note.archivedAt)
+      .sort((a, b) => Number(b.favorite) - Number(a.favorite) || b.updatedAt.localeCompare(a.updatedAt)));
+  }
+
+  async function refreshJournal() {
+    setJournalEntries(await listJournalEntries());
   }
 
   async function refreshHabits() {
@@ -159,6 +180,8 @@ export default function App() {
     void refreshTasks().catch(() => setMessage("No se pudieron cargar tus tareas."));
     void refreshHabits().catch(() => setMessage("No se pudieron cargar tus hábitos."));
     void refreshEvents().catch(() => setMessage("No se pudieron cargar tus eventos."));
+    void refreshNotes().catch(() => setMessage("No se pudieron cargar tus notas."));
+    void refreshJournal().catch(() => setMessage("No se pudo cargar tu diario."));
     void requestPersistentStorage();
   }, []);
 
@@ -370,6 +393,8 @@ export default function App() {
       await refreshTasks();
       await refreshHabits();
       await refreshEvents();
+      await refreshNotes();
+      await refreshJournal();
       resetTaskForm();
       resetHabitForm();
       setMessage("Respaldo restaurado correctamente.");
@@ -378,6 +403,34 @@ export default function App() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function saveNote(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!noteTitle.trim() || busy) return;
+    setBusy(true);
+    try {
+      const tags = [...new Set(noteTags.split(",").map((tag) => tag.trim()).filter(Boolean))];
+      if (editingNoteId) {
+        const current = notes.find((note) => note.id === editingNoteId);
+        if (!current) throw new Error("La nota ya no existe.");
+        await updateNote(current, { title: noteTitle, content: noteContent, tags, favorite: current.favorite });
+      } else await createNote(noteTitle, noteContent, tags);
+      setNoteTitle(""); setNoteContent(""); setNoteTags(""); setEditingNoteId(null);
+      await refreshNotes(); setMessage("Nota guardada localmente.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "No se pudo guardar la nota."); }
+    finally { setBusy(false); }
+  }
+
+  async function saveJournal(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    try {
+      await saveJournalEntry(journalDate, journalTitle, journalContent);
+      await refreshJournal(); setMessage("Entrada del diario guardada.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "No se pudo guardar el diario."); }
+    finally { setBusy(false); }
   }
 
   return <div className={`shell theme-${preferences.theme}`} data-font-size={preferences.fontSize} data-reduce-motion={preferences.reduceMotion}>
@@ -496,10 +549,35 @@ export default function App() {
         <div className="section-title"><h2>Tu seguimiento</h2><span className="muted small-count">{todayEntries.filter((entry) => entry.completed).length}/{habits.filter((habit) => habit.weekdays.includes(new Date().getDay())).length} hoy</span></div>
         <HabitList habits={habits} entries={todayEntries} onToggle={markHabitToday} onEdit={beginEditHabit} onDelete={removeHabit} />
       </>}
+      {tab === "notes" && <>
+        <p className="eyebrow">IDEAS Y REFERENCIAS</p><h1>Mis notas<span>.</span></h1>
+        <p className="muted intro">Apunta ideas y guárdalas en este dispositivo.</p>
+        <form className="writing-form" onSubmit={saveNote}>
+          <label>Título<input value={noteTitle} onChange={(e) => setNoteTitle(e.target.value)} maxLength={160} required placeholder="Título de la nota" /></label>
+          <label>Contenido<textarea value={noteContent} onChange={(e) => setNoteContent(e.target.value)} maxLength={20000} rows={6} placeholder="Escribe lo que quieras recordar..." /></label>
+          <label>Etiquetas, separadas por coma<input value={noteTags} onChange={(e) => setNoteTags(e.target.value)} placeholder="ideas, estudio, personal" /></label>
+          <div className="event-actions"><button className="primary" type="submit" disabled={!noteTitle.trim() || busy}>{editingNoteId ? "Guardar cambios" : "Guardar nota"}</button>{editingNoteId && <button type="button" className="cancel-edit" onClick={() => {setEditingNoteId(null);setNoteTitle("");setNoteContent("");setNoteTags("");}}>Cancelar</button>}</div>
+        </form>
+        <div className="section-title"><h2>Tus notas</h2><span className="muted small-count">{notes.length}</span></div>
+        {!notes.length ? <div className="empty">Todavía no tienes notas guardadas.</div> : <ul className="note-list">{notes.map((note) => <li className="note-card" key={note.id}><div><b>{note.title}</b><p>{note.content || "Sin contenido"}</p><small>{note.tags.join(" · ")}</small></div><div className="note-actions"><button onClick={() => {setNoteTitle(note.title);setNoteContent(note.content);setNoteTags(note.tags.join(", "));setEditingNoteId(note.id);window.scrollTo({top:0,behavior:"smooth"});}}>Editar</button><button onClick={() => void updateNote(note,{title:note.title,content:note.content,tags:note.tags,favorite:!note.favorite}).then(refreshNotes)}>{note.favorite ? "★" : "☆"}</button><button onClick={() => void archiveNote(note).then(refreshNotes)}>Archivar</button><button onClick={() => void deleteNote(note).then(refreshNotes)}>Eliminar</button></div></li>)}</ul>}
+      </>}
+      {tab === "journal" && <>
+        <p className="eyebrow">ESPACIO PERSONAL</p><h1>Mi diario<span>.</span></h1>
+        <p className="muted intro">Una entrada por día, guardada solo en este dispositivo.</p>
+        <form className="writing-form" onSubmit={saveJournal}>
+          <label>Fecha<input type="date" value={journalDate} onChange={(e) => {setJournalDate(e.target.value);const entry=journalEntries.find((item)=>item.date===e.target.value);setJournalTitle(entry?.title ?? "");setJournalContent(entry?.content ?? "");}} /></label>
+          <label>Título (opcional)<input value={journalTitle} onChange={(e) => setJournalTitle(e.target.value)} maxLength={160} placeholder="Un título para hoy" /></label>
+          <label>¿Cómo estuvo tu día?<textarea value={journalContent} onChange={(e) => setJournalContent(e.target.value)} maxLength={20000} rows={8} placeholder="Escribe libremente. No hay respuestas correctas..." /></label>
+          <button className="primary" type="submit" disabled={busy}>Guardar entrada</button>
+        </form>
+        <div className="section-title"><h2>Entradas anteriores</h2><span className="muted small-count">{journalEntries.length}</span></div>
+        <ul className="note-list">{journalEntries.slice(0,20).map((entry)=><li className="note-card" key={entry.id}><button className="journal-entry" onClick={()=>{setJournalDate(entry.date);setJournalTitle(entry.title ?? "");setJournalContent(entry.content);window.scrollTo({top:0,behavior:"smooth"});}}><b>{entry.date}{entry.title ? " · "+entry.title : ""}</b><p>{entry.content.slice(0,180)}</p></button></li>)}</ul>
+      </>}
       {tab === "settings" && <>
         <p className="eyebrow">PREFERENCIAS</p><h1>Configuración<span>.</span></h1>
         <p className="muted intro">Tus datos se guardan localmente en este dispositivo.</p>
         <section className="preferences-panel" aria-labelledby="appearance-title">
+          <h2>Espacios personales</h2><div className="personal-links"><button onClick={() => setTab("notes")}>Abrir notas</button><button onClick={() => setTab("journal")}>Abrir diario</button></div>
           <h2 id="appearance-title">Apariencia y accesibilidad</h2>
           <label className="preference-row">Tema
             <select value={preferences.theme} onChange={(event) => setPreferences((current) => ({ ...current, theme: event.target.value as Preferences["theme"] }))}>
@@ -525,7 +603,7 @@ export default function App() {
       <NavButton active={tab === "tasks"} label="Tareas" onClick={() => setTab("tasks")}><ClipboardList /></NavButton>
       <NavButton active={tab === "calendar"} label="Agenda" onClick={() => setTab("calendar")}><CalendarDays /></NavButton>
       <NavButton active={tab === "habits"} label="Hábitos" onClick={() => setTab("habits")}><Sparkles /></NavButton>
-      <NavButton active={tab === "settings"} label="Más" onClick={() => setTab("settings")}><Settings2 /></NavButton>
+      <NavButton active={["settings","notes","journal"].includes(tab)} label="Más" onClick={() => setTab("settings")}><Settings2 /></NavButton>
     </nav>
   </div>;
 }
