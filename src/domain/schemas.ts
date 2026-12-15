@@ -1,7 +1,15 @@
 import { z } from "zod";
 
-const isoDateTime = z.string().min(1);
-const localDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Usa el formato YYYY-MM-DD.");
+const isoDateTime = z.iso.datetime({ offset: true });
+const localDate = z.string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Usa el formato YYYY-MM-DD.")
+  .refine((value) => {
+    const [year, month, day] = value.split("-").map(Number);
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return date.getUTCFullYear() === year &&
+      date.getUTCMonth() === month - 1 &&
+      date.getUTCDate() === day;
+  }, "La fecha no existe.");
 
 export const taskSchema = z.object({
   id: z.string().uuid(),
@@ -38,10 +46,41 @@ export const backupSchema = z.object({
   schemaVersion: z.number().int().positive(),
   exportedAt: isoDateTime,
   data: z.object({
-    tasks: z.array(taskSchema),
-    habits: z.array(habitSchema),
-    habitEntries: z.array(habitEntrySchema)
+    tasks: z.array(taskSchema).max(10000),
+    habits: z.array(habitSchema).max(2000),
+    habitEntries: z.array(habitEntrySchema).max(50000)
   })
+}).superRefine((backup, context) => {
+  const collections = [
+    ["tasks", backup.data.tasks],
+    ["habits", backup.data.habits],
+    ["habitEntries", backup.data.habitEntries]
+  ] as const;
+
+  for (const [name, records] of collections) {
+    const seen = new Set<string>();
+    records.forEach((record, index) => {
+      if (seen.has(record.id)) {
+        context.addIssue({
+          code: "custom",
+          path: ["data", name, index, "id"],
+          message: "El respaldo contiene identificadores duplicados."
+        });
+      }
+      seen.add(record.id);
+    });
+  }
+
+  const habitIds = new Set(backup.data.habits.map((habit) => habit.id));
+  backup.data.habitEntries.forEach((entry, index) => {
+    if (!habitIds.has(entry.habitId)) {
+      context.addIssue({
+        code: "custom",
+        path: ["data", "habitEntries", index, "habitId"],
+        message: "El registro apunta a un hábito inexistente."
+      });
+    }
+  });
 });
 
 export type Task = z.infer<typeof taskSchema>;
