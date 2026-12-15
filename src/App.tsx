@@ -50,7 +50,7 @@ function monthGrid(value: string): string[] {
 
 function eventOccursOn(event: CalendarEvent, date: string): boolean {
   if (event.deletedAt || date < event.startDate) return false;
-  if (event.recurrence === "none") return date === event.startDate;
+  if (event.recurrence === "none") return date === event.startDate || Boolean(event.endDate && date <= event.endDate);
   const start = new Date(event.startDate + "T12:00:00");
   const current = new Date(date + "T12:00:00");
   if (event.recurrence === "daily") return true;
@@ -209,9 +209,9 @@ export default function App() {
     }
   }
 
-  function resetEventForm() {
+  function resetEventForm(date = selectedDate) {
     setEventTitle("");
-    setEventStartDate(selectedDate);
+    setEventStartDate(date);
     setEventStartTime("");
     setEventEndDate("");
     setEventEndTime("");
@@ -246,7 +246,7 @@ export default function App() {
         setMessage("Evento guardado en este dispositivo.");
       }
       setSelectedDate(eventStartDate);
-      resetEventForm();
+      resetEventForm(eventStartDate);
       await refreshEvents();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "No se pudo guardar el evento.");
