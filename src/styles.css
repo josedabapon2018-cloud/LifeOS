@@ -6,3 +6,13 @@ undefined
 
 .progress-track{height:7px;overflow:hidden;border-radius:99px;background:var(--line)}
 .progress-track span{display:block;height:100%;border-radius:inherit;background:var(--accent)}
+
+.habit-history{margin-top:22px}
+.habit-stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.habit-stats>div{display:grid;gap:4px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.habit-stats strong{font-size:22px;color:var(--accent)}
+.habit-stats span{font-size:10px;color:var(--muted)}
+.habit-history-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:12px 0}
+.habit-history-day{aspect-ratio:1;display:grid;place-items:center;border-radius:7px;background:var(--line);color:var(--muted);font-size:9px}
+.habit-history-day.scheduled{border:1px solid var(--accent)}
+.habit-history-day.completed{background:var(--accent);color:#10121a;font-weight:800}
