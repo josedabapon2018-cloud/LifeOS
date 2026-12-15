@@ -2,54 +2,32 @@
 
 Última actualización: 2026-12-15
 
-## Estado de la auditoría
-
-- [x] Revisión de la documentación principal.
-- [x] Revisión de la interfaz y estilos actuales.
-- [x] Revisión del esquema de base de datos y servicios principales.
-- [x] Confirmación del CI de main: instalación, tests y build correctos.
-- [x] Confirmación del workflow de GitHub Pages: despliegue correcto.
+## Verificación
+- [x] CI de main: tests y build correctos tras PR #9.
 - [ ] Validación completa en iPhone real.
+- [ ] Lockfile reproducible generado por npm; pendiente por limitación del entorno sin acceso al registry.
 
-## Implementado en el código auditado
+## Implementado
+- [x] PWA, GitHub Pages y persistencia local Dexie/IndexedDB.
+- [x] Tareas básicas: CRUD, fechas, prioridades, búsqueda y filtros.
+- [x] Hábitos básicos: CRUD, programación semanal y registro diario.
+- [x] Respaldos JSON validados y restauración transaccional.
+- [x] Agenda: CRUD, vistas mes/semana/día/próximos, recurrencias y migración Dexie v2.
+- [x] Preferencias persistentes de tema, tamaño de texto y reducción de movimiento.
 
-- [x] PWA y despliegue en GitHub Pages.
-- [x] Persistencia local Dexie/IndexedDB.
-- [x] Crear, editar, completar y eliminar tareas.
-- [x] Fechas límite, prioridades, búsqueda y filtros de tareas.
-- [x] Exportación JSON y restauración validada/transaccional.
-- [x] Crear, editar y eliminar lógicamente hábitos.
-- [x] Programación semanal de hábitos.
-- [x] Registrar y desmarcar cumplimiento diario.
-
-## Pendiente de desarrollo
-
-- [ ] Refactor incremental de App.tsx y estilos.
-- [ ] package-lock.json generado por npm y verificado en CI.
-- [ ] Modelos y migraciones de las nuevas entidades.
-- [ ] Inicio definitivo y navegación.
-- [ ] Temas oscuro, claro y verde.
-- [ ] Tareas avanzadas: subtareas, dependencias y plantillas.
-- [ ] Agenda con cuatro vistas.
-- [ ] Etiquetas, favoritos, archivo y papelera.
-- [ ] Buscador global.
+## Pendiente
+- [ ] Subtareas, dependencias, etiquetas, favoritos, archivo, papelera de 30 días y plantillas.
 - [ ] Historial, reflexiones y estadísticas de hábitos.
-- [ ] Objetivos y proyectos.
+- [ ] Objetivos, proyectos y progreso derivado.
 - [ ] Notas y diario.
-- [ ] PIN general e individual.
-- [ ] Diseño e implementación de cifrado.
-- [ ] Respaldos cifrados y avisos.
+- [ ] PIN general/por sección, recuperación y cifrado.
+- [ ] Respaldos cifrados autenticados y avisos de respaldo.
+- [ ] Refactor incremental de App.tsx y fixtures de migración.
+- [ ] Accesibilidad completa y pruebas reales en iPhone.
 
 ## Verificación en iPhone pendiente
+- [ ] Instalar desde Safari; persistencia al cerrar/reabrir y modo avión.
+- [ ] Exportar/restaurar desde Archivos.
+- [ ] VoiceOver, contraste, tamaños táctiles y actualización del service worker.
 
-- [ ] Instalar desde Safari.
-- [ ] Persistencia al cerrar y reabrir.
-- [ ] Modo avión.
-- [ ] Exportar y restaurar desde Archivos.
-- [ ] Cancelación y errores de importación.
-- [ ] VoiceOver, contraste y tamaños táctiles.
-- [ ] Actualización del service worker.
-
-## Regla de estado
-
-Distinguir siempre entre código implementado, pruebas automatizadas aprobadas y pruebas reales en iPhone. No marcar como verificado lo que no se haya probado.
+No confundir implementación, CI automatizado y pruebas reales en iPhone.
