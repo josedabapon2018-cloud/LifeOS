@@ -15,7 +15,8 @@
 - [ ] Historial/calendario/reflexiones/estadísticas de hábitos y pausa.
 - [x] Objetivos, proyectos y progreso derivado de tareas.
 - [ ] PIN general y por sección, recuperación y cifrado.
-- [ ] Respaldo cifrado autenticado y recordatorio manual.
+- [x] Respaldo cifrado autenticado con AES-GCM/PBKDF2 y compatibilidad con JSON antiguos.
+- [ ] Recordatorio manual de respaldo.
 - [ ] Papelera uniforme para notas/eventos/hábitos y restauración de archivados.
 - [ ] Refactor de App.tsx, fixtures de migración y accesibilidad completa.
 - [ ] Lockfile reproducible (npm ci).

@@ -454,13 +454,28 @@ export default function App() {
     }
   }
 
+  async function exportEncryptedBackup() {
+    const passphrase = window.prompt("Crea una contraseña para cifrar el respaldo (mínimo 12 caracteres).");
+    if (!passphrase) return;
+    if (passphrase.length < 12) { setMessage("Usa una contraseña de al menos 12 caracteres."); return; }
+    const confirmation = window.prompt("Repite la contraseña del respaldo.");
+    if (confirmation !== passphrase) { setMessage("Las contraseñas no coinciden."); return; }
+    setBusy(true);
+    try { await downloadBackup(passphrase); setMessage("Respaldo cifrado preparado. Guarda también la contraseña: no se puede recuperar."); }
+    catch (error) { setMessage(error instanceof Error ? error.message : "No se pudo exportar el respaldo."); }
+    finally { setBusy(false); }
+  }
+
   async function importBackup(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file || !window.confirm("Restaurar reemplazará los datos actuales de este iPhone. ¿Continuar?")) return;
+    const encrypted = file.name.toLocaleLowerCase("es").endsWith(".lifeos");
+    const passphrase = encrypted ? window.prompt("Introduce la contraseña de este respaldo cifrado.") : undefined;
+    if (encrypted && !passphrase) return;
     setBusy(true);
     try {
-      await restoreBackup(file);
+      await restoreBackup(file, passphrase);
       await refreshTasks();
       await refreshHabits();
       await refreshEvents();
@@ -768,9 +783,9 @@ export default function App() {
           </label>
           <label className="preference-switch"><span>Reducir movimiento</span><input type="checkbox" checked={preferences.reduceMotion} onChange={(event) => setPreferences((current) => ({ ...current, reduceMotion: event.target.checked }))} /></label>
         </section>
-        <section className="setting"><ArrowDownToLine /><div><b>Crear respaldo</b><p>Guarda una copia de tus tareas y datos en un archivo.</p></div><button disabled={busy} onClick={() => void downloadBackup().then(() => setMessage("Respaldo preparado.")).catch(() => setMessage("No se pudo exportar el respaldo."))}>Exportar</button></section>
-        <section className="setting"><ArrowDownToLine /><div><b>Restaurar respaldo</b><p>Reemplaza los datos de este dispositivo.</p></div><label className="file-button">Importar<input type="file" accept="application/json,.json" onChange={importBackup} disabled={busy} /></label></section>
-        <p className="notice">Los respaldos JSON no están cifrados. Guárdalos en un lugar privado. El navegador también puede eliminar datos locales; exporta copias periódicamente.</p>
+        <section className="setting"><ArrowDownToLine /><div><b>Crear respaldo</b><p>Guarda una copia cifrada de tus datos. Necesitarás su contraseña para restaurarla.</p></div><button disabled={busy} onClick={() => void exportEncryptedBackup()}>Exportar</button></section>
+        <section className="setting"><ArrowDownToLine /><div><b>Restaurar respaldo</b><p>Reemplaza los datos de este dispositivo.</p></div><label className="file-button">Importar<input type="file" accept="application/vnd.lifeos.backup+json,.lifeos,application/json,.json" onChange={importBackup} disabled={busy} /></label></section>
+        <p className="notice">Los respaldos nuevos se cifran con AES-GCM y una contraseña que solo tú conoces. Los respaldos JSON antiguos siguen siendo importables, pero no están cifrados. Los datos dentro de IndexedDB todavía no están cifrados ni protegidos por PIN.</p>
         <p className="version">LifeOS · versión inicial</p>
       </>}
       {message && <p className="message" role="status">{message}</p>}
