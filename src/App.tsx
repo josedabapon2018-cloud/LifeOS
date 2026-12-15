@@ -11,7 +11,7 @@ import { archiveTask, createTask, deleteTask, toggleFavoriteTask, toggleTask, un
 import { createHabit, deleteHabit, listHabitEntries, saveHabitReflection, toggleHabitEntry, updateHabit } from "./services/habits";
 import { createCalendarEvent, deleteCalendarEvent, listCalendarEvents, updateCalendarEvent } from "./services/calendar";
 import { loadPreferences, savePreferences, type Preferences } from "./services/preferences";
-import { archiveNote, createNote, deleteNote, listArchivedNotes, listNotes, unarchiveNote, updateNote } from "./services/notes";
+import { archiveNote, createNote, deleteNote, listNotes, unarchiveNote, updateNote } from "./services/notes";
 import { listJournalEntries, saveJournalEntry } from "./services/journal";
 import { createGoal, createProject, listGoals, listProjectSummaries, type ProjectSummary } from "./services/projects";
 import { changeSecurityPin, hasSecurityPin, lockSecurity, resetSecurityPinWithRecovery, setupSecurityPin, unlockSecurityPin } from "./services/security";
@@ -485,7 +485,7 @@ export default function App() {
     const confirmation = window.prompt("Repite la contraseña del respaldo.");
     if (confirmation !== passphrase) { setMessage("Las contraseñas no coinciden."); return; }
     setBusy(true);
-    try { await downloadBackup(passphrase); setMessage("Respaldo cifrado preparado. Guarda también la contraseña: no se puede recuperar."); }
+    try { await downloadBackup(passphrase); setLastBackupAt(getLastBackupAt()); setMessage("Respaldo cifrado preparado. Guarda también la contraseña: no se puede recuperar."); }
     catch (error) { setMessage(error instanceof Error ? error.message : "No se pudo exportar el respaldo."); }
     finally { setBusy(false); }
   }
