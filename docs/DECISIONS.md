@@ -23,7 +23,7 @@ La aplicación debe funcionar sin conexión y guardar datos localmente. Se desea
 Objetivo de costo cero. No depender de funciones pagadas; revisar límites y condiciones de cualquier plan gratuito antes de adoptarlo.
 
 ### 2026-12-13 — Colaboración
-Mati mantiene la decisión final. ChatGPT y Claude (plan gratuito) colaboran en planificación, implementación y revisión. GitHub será la fuente oficial del proyecto. Todo cambio debe revisarse antes de integrarse y no se deben editar simultáneamente los mismos archivos.
+El usuario mantiene la decisión final. ChatGPT y Claude (plan gratuito) colaboran en planificación, implementación y revisión. GitHub será la fuente oficial del proyecto. Todo cambio debe revisarse antes de integrarse y no se deben editar simultáneamente los mismos archivos.
 
 ## Propuestas técnicas pendientes de validación
 - React + TypeScript + Vite para la aplicación.
