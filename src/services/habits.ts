@@ -35,7 +35,10 @@ export async function deleteHabit(habit: Habit): Promise<void> {
 
 export async function toggleHabitEntry(habitId: string, date: string): Promise<void> {
   await db.transaction("rw", db.habitEntries, async () => {
-    const existing = await db.habitEntries.get([habitId, date]);
+    const existing = await db.habitEntries
+      .where("[habitId+date]")
+      .equals([habitId, date])
+      .first();
     const now = new Date().toISOString();
     if (existing) {
       await db.habitEntries.put(habitEntrySchema.parse({
