@@ -45,6 +45,8 @@ export const habitSchema = z.object({
   name: z.string().trim().min(1).max(100),
   weekdays: z.array(z.number().int().min(0).max(6)).min(1).max(7)
     .refine((days) => new Set(days).size === days.length, "No repitas días de la semana."),
+  pausedUntil: localDate.optional(),
+  archivedAt: isoDateTime.optional(),
   createdAt: isoDateTime,
   updatedAt: isoDateTime,
   deletedAt: isoDateTime.optional()
@@ -55,6 +57,7 @@ export const habitEntrySchema = z.object({
   habitId: z.string().uuid(),
   date: localDate,
   completed: z.boolean(),
+  reflection: z.string().max(2000).optional(),
   createdAt: isoDateTime,
   updatedAt: isoDateTime
 });
@@ -106,7 +109,7 @@ const backupDataSchema = z.object({
 
 export const backupSchema = z.object({
   app: z.literal("LifeOS"),
-  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
+  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6)]),
   exportedAt: isoDateTime,
   data: backupDataSchema
 }).superRefine((backup, context) => {

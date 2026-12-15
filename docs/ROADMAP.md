@@ -21,7 +21,7 @@
 
 ## Etapa 4 — Hábitos, objetivos y proyectos
 - [x] Seguimiento básico semanal.
-- [ ] Historial/calendario, pausas, reflexiones y estadísticas.
+- [x] Historial/calendario de 30 días, pausas por fecha, reflexiones y racha básica.
 - [x] Objetivos/proyectos con tareas vinculadas y progreso derivado.
 
 ## Etapa 5 — Notas y diario

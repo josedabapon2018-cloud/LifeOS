@@ -5,10 +5,10 @@
 ## Implementado
 - [x] PWA, GitHub Pages, Dexie/IndexedDB y persistencia local.
 - [x] Tareas con fechas, prioridades, subtareas, dependencias, etiquetas, favoritos, archivo y papelera de 30 días.
-- [x] Hábitos básicos y agenda con recurrencias.
+- [x] Hábitos con programación semanal, pausa por fecha, historial de 30 días, racha y reflexiones opcionales; agenda con recurrencias.
 - [x] Preferencias de tema, tamaño de texto y reducción de movimiento.
 - [x] Notas locales con etiquetas, favoritos y archivo; diario por fecha.
-- [x] Respaldos manuales JSON v5, compatibles con v1/v2/v3.
+- [x] Respaldos manuales JSON v6, compatibles con v1/v2/v3.
 
 ## Pendiente
 - [ ] Plantillas de tareas y buscador global avanzado.

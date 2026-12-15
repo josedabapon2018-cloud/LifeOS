@@ -7,7 +7,8 @@ Dexie sobre IndexedDB local. No hay backend, cuentas ni sincronización automát
 ## Entidades existentes
 
 - **Task:** tarea, fecha límite, prioridad, subtarea, dependencias, etiquetas, favorito, archivo, estado y metadatos de auditoría.
-- **Habit:** nombre, días programados y metadatos.
+- **Habit:** nombre, días programados, pausa/archivo y metadatos.
+- **HabitEntry:** registro diario con cumplimiento y reflexión opcional.
 - **HabitEntry:** registro por hábito y fecha, con índice compuesto [habitId+date].
 - **Goal / Project:** objetivos y proyectos locales; el avance de cada proyecto se calcula a partir de sus tareas activas completadas.
 
