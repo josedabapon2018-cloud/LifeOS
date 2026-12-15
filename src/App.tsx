@@ -525,7 +525,7 @@ export default function App() {
   function lockApp() {
     lockSecurity(); setUnlocked(false); setTab("home");
     setNotes([]); setJournalEntries([]); setAllHabitEntries([]);
-    setNoteTitle(""); setNoteContent(""); setJournalTitle(""); setJournalContent(""); setHabitReflection("");
+    setNoteTitle(""); setNoteContent(""); setJournalTitle(""); setJournalContent(""); setHabitReflection(""); setGlobalQuery("");
   }
 
   function navigateTo(next: Tab) {
@@ -605,7 +605,7 @@ export default function App() {
     return [
       ...tasks.filter((x)=>!x.deletedAt&&!x.archivedAt&&(matches(x.title)||x.tags.some(matches))).map((x)=>({type:"task" as const,id:x.id,title:x.title,detail:"Tarea"})),
       ...events.filter((x)=>!x.deletedAt&&(matches(x.title)||matches(x.location??"")||matches(x.description??""))).map((x)=>({type:"event" as const,id:x.id,title:x.title,detail:"Agenda"})),
-      ...notes.filter((x)=>matches(x.title)||x.tags.some(matches)).map((x)=>({type:"note" as const,id:x.id,title:x.title,detail:"Nota"})),
+      ...(securityConfigured ? [] : notes.filter((x)=>matches(x.title)||x.tags.some(matches)).map((x)=>({type:"note" as const,id:x.id,title:x.title,detail:"Nota"}))),
       ...habits.filter((x)=>matches(x.name)).map((x)=>({type:"habit" as const,id:x.id,title:x.name,detail:"Hábito"})),
       ...projects.filter((x)=>matches(x.project.title)||matches(x.project.description??"")).map((x)=>({type:"project" as const,id:x.project.id,title:x.project.title,detail:"Proyecto"})),
       ...goals.filter((x)=>matches(x.title)||matches(x.description??"")).map((x)=>({type:"goal" as const,id:x.id,title:x.title,detail:"Objetivo"}))
@@ -824,7 +824,7 @@ export default function App() {
           <h2>Buscar en LifeOS</h2>
           <div className="search-box"><Search size={16}/><input value={globalQuery} onChange={(e)=>setGlobalQuery(e.target.value)} placeholder="Tareas, notas, eventos, hábitos..." aria-label="Buscar en LifeOS"/></div>
           {globalQuery.trim() && (globalResults.length ? <ul className="global-results">{globalResults.map((result)=><li key={result.type+result.id}><button onClick={()=>openGlobalResult(result)}><small>{result.detail}</small><b>{result.title}</b></button></li>)}</ul> : <p className="muted">No se encontraron resultados.</p>)}
-          <p className="muted search-privacy">El diario queda fuera de la búsqueda global para mantenerlo separado.</p>
+          <p className="muted search-privacy">El diario queda fuera de la búsqueda global. {securityConfigured ? "Las notas también se excluyen mientras la protección por PIN está activa." : ""}</p>
         </section>
         <section className="preferences-panel security-panel">
           <h2>Protección y PIN</h2>
