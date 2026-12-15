@@ -42,6 +42,17 @@ export const habitEntrySchema = z.object({
   updatedAt: isoDateTime
 });
 
+export const noteSchema = z.object({
+  id: z.string().uuid(), title: z.string().trim().min(1).max(160),
+  content: z.string().max(20000), tags: z.array(z.string().trim().min(1).max(32)).max(20).default([]),
+  favorite: z.boolean().default(false), createdAt: isoDateTime, updatedAt: isoDateTime,
+  archivedAt: isoDateTime.optional(), deletedAt: isoDateTime.optional()
+});
+export const journalEntrySchema = z.object({
+  id: z.string().uuid(), date: localDate, title: z.string().max(160).optional(),
+  content: z.string().max(20000), createdAt: isoDateTime, updatedAt: isoDateTime
+});
+
 export const calendarEventSchema = z.object({
   id: z.string().uuid(),
   title: z.string().trim().min(1).max(160),
@@ -69,12 +80,14 @@ const backupDataSchema = z.object({
   tasks: z.array(taskSchema).max(10000),
   habits: z.array(habitSchema).max(2000),
   habitEntries: z.array(habitEntrySchema).max(50000),
-  events: z.array(calendarEventSchema).max(20000).default([])
+  events: z.array(calendarEventSchema).max(20000).default([]),
+  notes: z.array(noteSchema).max(20000).default([]),
+  journalEntries: z.array(journalEntrySchema).max(10000).default([])
 });
 
 export const backupSchema = z.object({
   app: z.literal("LifeOS"),
-  schemaVersion: z.union([z.literal(1), z.literal(2)]),
+  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   exportedAt: isoDateTime,
   data: backupDataSchema
 }).superRefine((backup, context) => {
@@ -82,7 +95,7 @@ export const backupSchema = z.object({
     ["tasks", backup.data.tasks],
     ["habits", backup.data.habits],
     ["habitEntries", backup.data.habitEntries],
-    ["events", backup.data.events]
+    ["events", backup.data.events], ["notes", backup.data.notes], ["journalEntries", backup.data.journalEntries]
   ] as const;
 
   for (const [name, records] of collections) {
@@ -99,6 +112,11 @@ export const backupSchema = z.object({
     });
   }
 
+  const journalDates = new Set<string>();
+  backup.data.journalEntries.forEach((entry, index) => {
+    if (journalDates.has(entry.date)) context.addIssue({ code: "custom", path: ["data", "journalEntries", index, "date"], message: "Solo puede existir una entrada por día." });
+    journalDates.add(entry.date);
+  });
   const habitIds = new Set(backup.data.habits.map((habit) => habit.id));
   backup.data.habitEntries.forEach((entry, index) => {
     if (!habitIds.has(entry.habitId)) {
@@ -115,4 +133,6 @@ export type Task = z.infer<typeof taskSchema>;
 export type Habit = z.infer<typeof habitSchema>;
 export type HabitEntry = z.infer<typeof habitEntrySchema>;
 export type CalendarEvent = z.infer<typeof calendarEventSchema>;
+export type Note = z.infer<typeof noteSchema>;
+export type JournalEntry = z.infer<typeof journalEntrySchema>;
 export type Backup = z.infer<typeof backupSchema>;
