@@ -1,49 +1,46 @@
 # LifeOS — Roadmap
 
 ## Propósito
-Administrador personal tradicional para un grupo pequeño y cerrado. Cada integrante utiliza su propia instalación y mantiene sus datos independientes. El repositorio de código puede ser público; los datos de usuarios y respaldos nunca deben publicarse.
+Administrador personal tradicional para un grupo pequeño y cerrado. Cada integrante utiliza su propia instalación y mantiene sus datos independientes.
 
 ## Principios
-- Exclusivamente iPhone.
-- PWA instalable desde Safari.
+- Exclusivamente iPhone, como PWA instalable desde Safari.
 - Costo objetivo: $0.
 - Offline-first y almacenamiento local.
 - Respaldos manuales; sin cuentas, backend ni sincronización automática.
-- Diseño Dark Premium, en español y con semana desde lunes.
+- Diseño Dark Premium, español y semana desde lunes.
 - Cambios pequeños, revisables y documentados.
-
-## Etapa 0 — Decisiones y alcance
-- [x] Definir propósito y alcance cerrado.
-- [x] Definir iPhone como única plataforma.
-- [x] Definir almacenamiento local y respaldos manuales.
-- [x] Definir diseño Dark Premium.
-- [x] Crear documentación inicial.
 
 ## Etapa 1 — Fundamentos y publicación
 - [x] Crear estructura React, TypeScript y Vite.
 - [x] Configurar PWA y despliegue en GitHub Pages.
-- [x] Crear navegación inferior para iPhone.
-- [x] Publicar la primera versión web.
+- [x] Publicar primera versión.
 - [ ] Generar y versionar package-lock.json.
-- [ ] Validar instalación, persistencia y modo offline en un iPhone real.
+- [ ] Validar instalación, persistencia y modo offline en iPhone real.
 
 ## Etapa 2 — Tareas y recuperación
-- [x] Crear, completar, editar y eliminar tareas (eliminación lógica).
+- [x] Crear, completar, editar y eliminar tareas.
 - [x] Añadir fechas límite, prioridades, búsqueda y filtros.
-- [x] Validar fechas de calendario y estructura de respaldos.
+- [x] Validar fechas y consistencia de respaldos.
 - [x] Restaurar respaldos dentro de una transacción.
-- [x] Usar hoja de compartir de iOS cuando el navegador permita compartir archivos.
-- [ ] Probar exportación e importación en iPhone real.
-- [ ] Diseñar cifrado opcional de respaldos.
+- [x] Integrar hoja de compartir de iOS cuando esté disponible.
+- [ ] Probar respaldos en iPhone real.
+- [ ] Diseñar cifrado opcional.
 
-## Etapa 3 — Módulos funcionales
-- [ ] Implementar hábitos y registros diarios.
-- [ ] Implementar calendario y eventos.
-- [ ] Implementar objetivos.
-- [ ] Completar panel de inicio con información útil.
-- [ ] Añadir estadísticas solo cuando existan datos suficientes.
+## Etapa 3 — Hábitos
+- [x] Crear, editar y eliminar hábitos.
+- [x] Definir frecuencia por días de la semana.
+- [x] Registrar cumplimiento diario y permitir desmarcarlo.
+- [ ] Vista de historial semanal/mensual.
+- [ ] Resumen de consistencia sin métricas engañosas.
 
-## Etapa 4 — Calidad
+## Etapa 4 — Agenda y objetivos
+- [ ] Diseñar eventos con fecha local, horario opcional y notas.
+- [ ] Implementar vistas de agenda por día y semana.
+- [ ] Diseñar objetivos y pasos asociados.
+- [ ] Conectar agenda y objetivos con la pantalla de inicio sin convertirla en un hub.
+
+## Etapa 5 — Calidad
 - [ ] Pruebas de servicios y persistencia IndexedDB.
 - [ ] Generar lockfile y revisar dependencias.
 - [ ] Revisar accesibilidad y VoiceOver.
@@ -54,6 +51,6 @@ Administrador personal tradicional para un grupo pequeño y cerrado. Cada integr
 - Sincronización automática, backend y cuentas.
 - Aplicación de escritorio.
 - Recordatorios push.
-- Estadísticas avanzadas.
+- Funciones sociales o publicación como producto comercial.
 
 Cualquier incorporación futura requiere una decisión explícita nueva.
