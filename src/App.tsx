@@ -104,6 +104,12 @@ function nextOccurrenceDate(event: CalendarEvent, fromDate: string): string | nu
   return null;
 }
 
+function weekDates(value: string): string[] {
+  const weekday = new Date(value + "T12:00:00").getDay();
+  const monday = addDays(value, -((weekday + 6) % 7));
+  return Array.from({length:7},(_,index)=>addDays(monday,index));
+}
+
 function monthShift(value: string, amount: number): string {
   const date = new Date(value + "T12:00:00");
   date.setDate(1);
@@ -676,6 +682,14 @@ export default function App() {
     finally { setBusy(false); }
   }
 
+  const weeklyEvents = weekDates(selectedDate).flatMap((date) =>
+    events.filter((event) => eventOccursOn(event, date)).map((event) => ({ event, occurrenceDate: date }))
+  ).sort((a,b)=>a.occurrenceDate.localeCompare(b.occurrenceDate)||(a.event.startTime??"").localeCompare(b.event.startTime??""));
+  const upcomingEvents = events.map((event) => ({ event, occurrenceDate: nextOccurrenceDate(event, selectedDate) }))
+    .filter((item): item is { event: CalendarEvent; occurrenceDate: string } => item.occurrenceDate !== null)
+    .sort((a,b)=>a.occurrenceDate.localeCompare(b.occurrenceDate)||(a.event.startTime??"").localeCompare(b.event.startTime??""))
+    .slice(0,20);
+
   const globalResults: GlobalResult[] = (() => {
     const query=globalQuery.trim().toLocaleLowerCase("es");
     if(!query)return [];
@@ -796,16 +810,9 @@ export default function App() {
           return <button key={date} className={date === selectedDate ? "selected" : ""} onClick={() => setSelectedDate(date)}><small>{["D", "L", "M", "X", "J", "V", "S"][d.getDay()]}</small><b>{d.getDate()}</b><i>{events.some((item) => eventOccursOn(item, date)) ? "•" : ""}</i></button>;
         })}</div>}
         {calendarView === "day" && <p className="selected-date">{new Intl.DateTimeFormat("es-CL", { weekday: "long", day: "numeric", month: "long" }).format(new Date(selectedDate + "T12:00:00"))}</p>}
-        <div className="section-title"><h2>{calendarView === "upcoming" ? "Próximos eventos" : "Eventos del día"}</h2><span className="muted small-count">{calendarView === "upcoming" ? events.length : events.filter((item) => eventOccursOn(item, selectedDate)).length}</span></div>
+        <div className="section-title"><h2>{calendarView === "upcoming" ? "Próximos eventos" : calendarView === "week" ? "Eventos de la semana" : "Eventos del día"}</h2><span className="muted small-count">{calendarView === "upcoming" ? upcomingEvents.length : calendarView === "week" ? weeklyEvents.length : events.filter((item) => eventOccursOn(item, selectedDate)).length}</span></div>
         <CalendarEventList
-          events={calendarView === "upcoming"
-            ? events.map((event) => ({ event, occurrenceDate: nextOccurrenceDate(event, selectedDate) }))
-                .filter((item): item is { event: CalendarEvent; occurrenceDate: string } => item.occurrenceDate !== null)
-                .sort((a, b) => a.occurrenceDate.localeCompare(b.occurrenceDate) ||
-                  (a.event.startTime ?? "").localeCompare(b.event.startTime ?? ""))
-                .slice(0, 20)
-            : events.filter((event) => eventOccursOn(event, selectedDate))
-                .map((event) => ({ event, occurrenceDate: selectedDate }))}
+          events={calendarView === "upcoming" ? upcomingEvents : calendarView === "week" ? weeklyEvents : events.filter((event) => eventOccursOn(event, selectedDate)).map((event) => ({ event, occurrenceDate: selectedDate }))}
           onEdit={beginEditEvent}
           onDelete={removeCalendarEvent}
         />
@@ -1025,7 +1032,7 @@ function CalendarEventList({ events, onEdit, onDelete }: {
   onEdit: (event: CalendarEvent) => void;
   onDelete: (event: CalendarEvent) => void;
 }) {
-  if (!events.length) return <div className="empty"><CalendarDays size={19} /><span>No hay eventos en esta fecha. Puedes agregar uno arriba.</span></div>;
+  if (!events.length) return <div className="empty"><CalendarDays size={19} /><span>No hay eventos en este periodo. Puedes agregar uno arriba.</span></div>;
   return <ul className="event-list">{events.map(({ event, occurrenceDate }) => <li className="event-card" key={event.id}>
     <div className="event-time">{event.startTime ?? "Todo el día"}</div>
     <div className="event-copy"><b>{event.title}</b><span>{occurrenceDate}{event.location ? " · " + event.location : ""}</span>{event.description && <p>{event.description}</p>}{event.recurrence !== "none" && <small>Se repite: {({ daily: "cada día", weekly: "cada semana", monthly: "cada mes", yearly: "cada año" } as const)[event.recurrence]}</small>}</div>
