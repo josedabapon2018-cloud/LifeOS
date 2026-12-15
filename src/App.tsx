@@ -9,6 +9,7 @@ import type { Habit, HabitEntry, Task } from "./domain/schemas";
 import { downloadBackup, restoreBackup } from "./services/backup";
 import { createTask, deleteTask, toggleTask, updateTask } from "./services/tasks";
 import { createHabit, deleteHabit, toggleHabitEntry, updateHabit } from "./services/habits";
+import { loadPreferences, savePreferences, type Preferences } from "./services/preferences";
 
 type Tab = "home" | "tasks" | "calendar" | "habits" | "settings";
 type TaskFilter = "all" | "pending" | "completed";
@@ -39,6 +40,7 @@ function formatDueDate(value: string): string {
 }
 
 export default function App() {
+  const [preferences, setPreferences] = useState<Preferences>(() => loadPreferences());
   const [tab, setTab] = useState<Tab>("home");
   const [tasks, setTasks] = useState<Task[]>([]);
   const [habits, setHabits] = useState<Habit[]>([]);
@@ -77,6 +79,10 @@ export default function App() {
     setHabits(items);
     setTodayEntries(entries);
   }
+
+  useEffect(() => {
+    savePreferences(preferences);
+  }, [preferences]);
 
   useEffect(() => {
     void refreshTasks().catch(() => setMessage("No se pudieron cargar tus tareas."));
@@ -230,7 +236,7 @@ export default function App() {
     }
   }
 
-  return <div className="shell">
+  return <div className={`shell theme-${preferences.theme}`} data-font-size={preferences.fontSize} data-reduce-motion={preferences.reduceMotion}>
     <header className="topbar">
       <div className="brand-icon" aria-hidden="true">L</div>
       <b>lifeos</b>
@@ -241,6 +247,11 @@ export default function App() {
         <p className="eyebrow">{dateLabel()}</p>
         <h1>Tu día, <span>a tu ritmo.</span></h1>
         <p className="muted intro">Un espacio claro para ordenar lo que importa.</p>
+        <section className="quick-access" aria-label="Accesos rápidos">
+          <button onClick={() => { resetTaskForm(); setTab("tasks"); }}><Plus size={16} /><span>Nueva tarea</span></button>
+          <button onClick={() => setTab("habits")}><Sparkles size={16} /><span>Hábitos</span></button>
+          <button onClick={() => setTab("calendar")}><CalendarDays size={16} /><span>Agenda</span></button>
+        </section>
         <section className="summary" aria-label="Resumen de tareas">
           <div><small>PENDIENTES</small><strong>{pending}</strong><p>{completed} completadas</p></div>
           <Sparkles className="sparkle" aria-hidden="true" />
@@ -293,6 +304,20 @@ export default function App() {
       {tab === "settings" && <>
         <p className="eyebrow">PREFERENCIAS</p><h1>Configuración<span>.</span></h1>
         <p className="muted intro">Tus datos se guardan localmente en este dispositivo.</p>
+        <section className="preferences-panel" aria-labelledby="appearance-title">
+          <h2 id="appearance-title">Apariencia y accesibilidad</h2>
+          <label className="preference-row">Tema
+            <select value={preferences.theme} onChange={(event) => setPreferences((current) => ({ ...current, theme: event.target.value as Preferences["theme"] }))}>
+              <option value="dark">Oscuro</option><option value="light">Claro</option><option value="green">Verde</option>
+            </select>
+          </label>
+          <label className="preference-row">Tamaño de texto
+            <select value={preferences.fontSize} onChange={(event) => setPreferences((current) => ({ ...current, fontSize: event.target.value as Preferences["fontSize"] }))}>
+              <option value="normal">Normal</option><option value="large">Grande</option>
+            </select>
+          </label>
+          <label className="preference-switch"><span>Reducir movimiento</span><input type="checkbox" checked={preferences.reduceMotion} onChange={(event) => setPreferences((current) => ({ ...current, reduceMotion: event.target.checked }))} /></label>
+        </section>
         <section className="setting"><ArrowDownToLine /><div><b>Crear respaldo</b><p>Guarda una copia de tus tareas y datos en un archivo.</p></div><button disabled={busy} onClick={() => void downloadBackup().then(() => setMessage("Respaldo preparado.")).catch(() => setMessage("No se pudo exportar el respaldo."))}>Exportar</button></section>
         <section className="setting"><ArrowDownToLine /><div><b>Restaurar respaldo</b><p>Reemplaza los datos de este dispositivo.</p></div><label className="file-button">Importar<input type="file" accept="application/json,.json" onChange={importBackup} disabled={busy} /></label></section>
         <p className="notice">Los respaldos JSON no están cifrados. Guárdalos en un lugar privado. El navegador también puede eliminar datos locales; exporta copias periódicamente.</p>
