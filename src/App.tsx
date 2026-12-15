@@ -5,7 +5,7 @@ import {
   Pencil, Plus, Search, Settings2, Sparkles, Trash2, X
 } from "lucide-react";
 import { db, requestPersistentStorage } from "./database/db";
-import type { CalendarEvent, Habit, HabitEntry, JournalEntry, Note, Task } from "./domain/schemas";
+import type { CalendarEvent, Goal, Habit, HabitEntry, JournalEntry, Note, Task } from "./domain/schemas";
 import { downloadBackup, restoreBackup } from "./services/backup";
 import { archiveTask, createTask, deleteTask, listDeletedTasks, purgeExpiredTasks, restoreTask, toggleFavoriteTask, toggleTask, unarchiveTask, updateTask } from "./services/tasks";
 import { createHabit, deleteHabit, toggleHabitEntry, updateHabit } from "./services/habits";
