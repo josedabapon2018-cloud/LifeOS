@@ -15,7 +15,7 @@
 - [ ] Historial/calendario/reflexiones/estadísticas de hábitos y pausa.
 - [x] Objetivos, proyectos y progreso derivado de tareas.
 - [x] PIN general y reingreso en Notas/Diario; cifrado AES-GCM de notas, diario y reflexiones de hábitos en IndexedDB.
-- [ ] Cambio de PIN y política de recuperación.
+- [x] Cambio de PIN y código de recuperación rotatorio.
 - [x] Respaldo cifrado autenticado con AES-GCM/PBKDF2 y compatibilidad con JSON antiguos.
 - [ ] Recordatorio manual de respaldo.
 - [ ] Papelera uniforme para notas/eventos/hábitos y restauración de archivados.
