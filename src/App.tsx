@@ -421,7 +421,7 @@ export default function App() {
           <label className="event-label">Ubicación<input value={eventLocation} onChange={(e) => setEventLocation(e.target.value)} maxLength={180} placeholder="Dónde será (opcional)" /></label>
           <label className="event-label">Descripción<textarea value={eventDescription} onChange={(e) => setEventDescription(e.target.value)} maxLength={2000} rows={2} placeholder="Detalles (opcional)" /></label>
           <label className="event-label">Repetición<select value={eventRecurrence} onChange={(e) => setEventRecurrence(e.target.value as CalendarEvent["recurrence"])}><option value="none">No se repite</option><option value="daily">Cada día</option><option value="weekly">Cada semana</option><option value="monthly">Cada mes</option><option value="yearly">Cada año</option></select></label>
-          <div className="event-actions"><button className="primary" type="submit" disabled={!eventTitle.trim() || busy}>{editingEventId ? "Guardar cambios" : "Crear evento"}</button>{editingEventId && <button type="button" className="cancel-edit" onClick={resetEventForm}>Cancelar</button>}</div>
+          <div className="event-actions"><button className="primary" type="submit" disabled={!eventTitle.trim() || busy}>{editingEventId ? "Guardar cambios" : "Crear evento"}</button>{editingEventId && <button type="button" className="cancel-edit" onClick={() => resetEventForm()}>Cancelar</button>}</div>
         </form>
         <div className="calendar-toolbar" role="group" aria-label="Vista de agenda">
           {(["month", "week", "day", "upcoming"] as CalendarView[]).map((view) => <button key={view} className={calendarView === view ? "selected" : ""} onClick={() => setCalendarView(view)}>{view === "month" ? "Mes" : view === "week" ? "Semana" : view === "day" ? "Día" : "Próximos"}</button>)}
@@ -555,6 +555,3 @@ function CalendarEventList({ events, onEdit, onDelete }: {
   </li>)}</ul>;
 }
 
-function Placeholder({ title, description }: { title: string; description: string }) {
-  return <section className="placeholder"><Sparkles size={28} /><p className="eyebrow">EN CONSTRUCCIÓN</p><h1>{title}<span>.</span></h1><p className="muted">{description}</p></section>;
-}
