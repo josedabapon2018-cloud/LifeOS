@@ -4,6 +4,13 @@ import { backupSchema, type Backup } from "../domain/schemas";
 import { decryptPrivateBackup, encryptPrivateBackup } from "./security";
 
 const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
+const LAST_BACKUP_KEY = "lifeos-last-backup-at";
+export function getLastBackupAt(): string | null {
+  try { return localStorage.getItem(LAST_BACKUP_KEY); } catch { return null; }
+}
+function markBackupCreated(): void {
+  try { localStorage.setItem(LAST_BACKUP_KEY, new Date().toISOString()); } catch {}
+}
 
 const encryptedBackupEnvelopeSchema = z.object({
   app: z.literal("LifeOS"),
@@ -104,6 +111,7 @@ export async function downloadBackup(passphrase: string): Promise<void> {
   if (navigator.share && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: "Respaldo de LifeOS" });
+      markBackupCreated();
       return;
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
@@ -117,6 +125,7 @@ export async function downloadBackup(passphrase: string): Promise<void> {
   document.body.append(link);
   link.click();
   link.remove();
+  markBackupCreated();
   window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 

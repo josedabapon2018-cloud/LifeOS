@@ -33,7 +33,7 @@
 - [x] PIN general, reingreso por sección y cifrado de campos privados.
 - [x] Cambio de PIN y recuperación con código aleatorio rotatorio.
 - [x] Respaldo cifrado autenticado AES-GCM/PBKDF2.
-- [ ] Avisos manuales de respaldo.
+- [x] Recordatorio visible de respaldo cifrado a los 30 días.
 
 ## Etapa 7 — Integración
 - [ ] Migraciones con fixtures, pruebas integrales y accesibilidad.
