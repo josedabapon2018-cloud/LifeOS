@@ -4,7 +4,7 @@ import {db} from "../database/db";
 import {createNote,listNotes} from "./notes";
 import {saveJournalEntry,listJournalEntries} from "./journal";
 import {createHabit,saveHabitReflection,listHabitEntries} from "./habits";
-import {hasSecurityPin,lockSecurity,setupSecurityPin,unlockSecurityPin} from "./security";
+import {changeSecurityPin,hasSecurityPin,lockSecurity,resetSecurityPinWithRecovery,setupSecurityPin,unlockSecurityPin} from "./security";
 class MemoryStorage implements Storage {
  private values=new Map<string,string>();
  get length(){return this.values.size;}
@@ -35,6 +35,19 @@ describe("cifrado de datos privados locales",()=>{
   expect((await listNotes())[0].content).toBe("Contenido privado");
   expect((await listJournalEntries())[0].content).toBe("Entrada privada");
   expect((await listHabitEntries())[0].reflection).toBe("Reflexión privada");
+ });
+ it("permite cambiar el PIN y recuperarlo con un código de un solo uso",async()=>{
+  const recovery=await setupSecurityPin("12344321");
+  expect(recovery.length).toBeGreaterThan(20);
+  const changedRecovery=await changeSecurityPin("12344321","87654321");
+  lockSecurity();
+  await expect(unlockSecurityPin("12344321")).rejects.toThrow(/PIN incorrecto/i);
+  await unlockSecurityPin("87654321");
+  lockSecurity();
+  const rotatedRecovery=await resetSecurityPinWithRecovery(changedRecovery,"11223344");
+  lockSecurity();
+  await unlockSecurityPin("11223344");
+  expect(rotatedRecovery).not.toBe(changedRecovery);
  });
  it("rechaza un PIN incorrecto sin desbloquear los datos",async()=>{
   await createNote("Privada","Texto secreto");

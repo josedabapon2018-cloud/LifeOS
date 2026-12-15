@@ -14,7 +14,7 @@ import { loadPreferences, savePreferences, type Preferences } from "./services/p
 import { archiveNote, createNote, deleteNote, listNotes, updateNote } from "./services/notes";
 import { listJournalEntries, saveJournalEntry } from "./services/journal";
 import { createGoal, createProject, listGoals, listProjectSummaries, type ProjectSummary } from "./services/projects";
-import { hasSecurityPin, lockSecurity, setupSecurityPin, unlockSecurityPin } from "./services/security";
+import { changeSecurityPin, hasSecurityPin, lockSecurity, resetSecurityPinWithRecovery, setupSecurityPin, unlockSecurityPin } from "./services/security";
 import { createTaskTemplate, deleteTaskTemplate, listTaskTemplates } from "./services/task-templates";
 
 type Tab = "home" | "tasks" | "calendar" | "habits" | "settings" | "notes" | "journal" | "projects";
@@ -110,6 +110,14 @@ export default function App() {
   const [sectionPinPrompt, setSectionPinPrompt] = useState<"notes" | "journal" | null>(null);
   const [sectionPinInput, setSectionPinInput] = useState("");
   const [sectionPinError, setSectionPinError] = useState("");
+  const [recoveryCode, setRecoveryCode] = useState("");
+  const [showRecoveryForm, setShowRecoveryForm] = useState(false);
+  const [recoveryInput, setRecoveryInput] = useState("");
+  const [recoveryNewPin, setRecoveryNewPin] = useState("");
+  const [recoveryPinConfirmation, setRecoveryPinConfirmation] = useState("");
+  const [currentPin, setCurrentPin] = useState("");
+  const [newPin, setNewPin] = useState("");
+  const [newPinConfirmation, setNewPinConfirmation] = useState("");
   const [tab, setTab] = useState<Tab>("home");
   const [tasks, setTasks] = useState<Task[]>([]);
   const [habits, setHabits] = useState<Habit[]>([]);
@@ -508,7 +516,8 @@ export default function App() {
     if (pinInput !== pinConfirmation) { setPinError("Los PIN no coinciden."); return; }
     setBusy(true); setPinError("");
     try {
-      await setupSecurityPin(pinInput);
+      const recovery = await setupSecurityPin(pinInput);
+      setRecoveryCode(recovery);
       setSecurityConfigured(true); setUnlocked(true); setPinInput(""); setPinConfirmation("");
       setMessage("Protección activada. Notas y diario pedirán el PIN al entrar.");
     } catch (error) { setPinError(error instanceof Error ? error.message : "No se pudo activar la protección."); }
@@ -519,6 +528,31 @@ export default function App() {
     event.preventDefault(); setBusy(true); setPinError("");
     try { await unlockSecurityPin(pinInput); setUnlocked(true); setPinInput(""); setTab("home"); }
     catch (error) { setPinError(error instanceof Error ? error.message : "PIN incorrecto."); }
+    finally { setBusy(false); }
+  }
+
+  async function submitPinRecovery(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (recoveryNewPin !== recoveryPinConfirmation) { setPinError("Los PIN no coinciden."); return; }
+    setBusy(true); setPinError("");
+    try {
+      const newRecovery = await resetSecurityPinWithRecovery(recoveryInput, recoveryNewPin);
+      setRecoveryCode(newRecovery); setSecurityConfigured(true); setUnlocked(true);
+      setRecoveryInput(""); setRecoveryNewPin(""); setRecoveryPinConfirmation(""); setShowRecoveryForm(false); setTab("home");
+      setMessage("PIN recuperado. Guarda el nuevo código de recuperación.");
+    } catch (error) { setPinError(error instanceof Error ? error.message : "No se pudo recuperar el PIN."); }
+    finally { setBusy(false); }
+  }
+
+  async function submitPinChange(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (newPin !== newPinConfirmation) { setPinError("Los PIN nuevos no coinciden."); return; }
+    setBusy(true); setPinError("");
+    try {
+      const newRecovery = await changeSecurityPin(currentPin, newPin);
+      setRecoveryCode(newRecovery); setCurrentPin(""); setNewPin(""); setNewPinConfirmation("");
+      setMessage("PIN cambiado. Guarda el nuevo código de recuperación.");
+    } catch (error) { setPinError(error instanceof Error ? error.message : "No se pudo cambiar el PIN."); }
     finally { setBusy(false); }
   }
 
@@ -614,7 +648,7 @@ export default function App() {
 
   if (!unlocked) return <div className={`shell theme-${preferences.theme} security-shell`}>
     <main className="security-screen"><div className="security-mark"><Settings2 size={24}/></div><p className="eyebrow">PROTECCIÓN ACTIVADA</p><h1>LifeOS bloqueado<span>.</span></h1><p className="muted">Ingresa tu PIN para descifrar tus datos locales.</p>
-      <form className="writing-form" onSubmit={submitPinUnlock}><label>PIN<input type="password" inputMode="numeric" autoComplete="current-password" pattern="[0-9]{8,12}" maxLength={12} value={pinInput} onChange={(e)=>setPinInput(e.target.value)} required placeholder="8 a 12 dígitos"/></label><button className="primary" type="submit" disabled={busy||pinInput.length<8}>Desbloquear</button>{pinError&&<p className="security-error" role="alert">{pinError}</p>}</form>
+      {!showRecoveryForm ? <><form className="writing-form" onSubmit={submitPinUnlock}><label>PIN<input type="password" inputMode="numeric" autoComplete="current-password" pattern="[0-9]{8,12}" maxLength={12} value={pinInput} onChange={(e)=>setPinInput(e.target.value)} required placeholder="8 a 12 dígitos"/></label><button className="primary" type="submit" disabled={busy||pinInput.length<8}>Desbloquear</button>{pinError&&<p className="security-error" role="alert">{pinError}</p>}</form><button className="text-button" onClick={()=>{setShowRecoveryForm(true);setPinError("");}}>¿Olvidaste el PIN?</button></> : <form className="writing-form" onSubmit={submitPinRecovery}><h2>Recuperar acceso</h2><p className="muted">Usa el código de recuperación que guardaste al activar la protección.</p><label>Código de recuperación<input value={recoveryInput} onChange={(e)=>setRecoveryInput(e.target.value)} required autoCapitalize="none" /></label><label>Nuevo PIN<input type="password" inputMode="numeric" pattern="[0-9]{8,12}" maxLength={12} value={recoveryNewPin} onChange={(e)=>setRecoveryNewPin(e.target.value)} required /></label><label>Repetir PIN<input type="password" inputMode="numeric" pattern="[0-9]{8,12}" maxLength={12} value={recoveryPinConfirmation} onChange={(e)=>setRecoveryPinConfirmation(e.target.value)} required /></label><button className="primary" type="submit" disabled={busy||recoveryNewPin.length<8||recoveryInput.length<20}>Restablecer PIN</button><button type="button" className="cancel-edit" onClick={()=>{setShowRecoveryForm(false);setPinError("");}}>Volver</button>{pinError&&<p className="security-error" role="alert">{pinError}</p>}</form>}
     </main>
   </div>;
 
@@ -836,9 +870,12 @@ export default function App() {
               <button className="primary" type="submit" disabled={busy||pinInput.length<8||pinConfirmation.length<8}>Activar protección</button>
               {pinError&&<p className="security-error" role="alert">{pinError}</p>}
             </form>
-            <p className="notice">Si olvidas el PIN, los datos cifrados no se pueden recuperar desde LifeOS. Mantén un respaldo cifrado y guarda su contraseña por separado.</p>
+            <p className="notice">Guarda el código de recuperación que aparece después de activar la protección. También conserva un respaldo cifrado y su contraseña por separado.</p>
+            {recoveryCode && <div className="recovery-code"><b>Código de recuperación</b><code>{recoveryCode}</code><small>Guárdalo fuera del dispositivo. No podrás volver a verlo después.</small></div>}
           </> : <>
             <p className="muted">La protección está activa. Los datos privados se cifran en IndexedDB; al entrar a Notas o Diario se volverá a pedir el PIN.</p>
+            {recoveryCode && <div className="recovery-code"><b>Guarda tu nuevo código de recuperación</b><code>{recoveryCode}</code><small>Solo se muestra ahora. Guárdalo fuera de este dispositivo.</small></div>}
+            <form className="writing-form" onSubmit={submitPinChange}><h3>Cambiar PIN</h3><label>PIN actual<input type="password" inputMode="numeric" pattern="[0-9]{8,12}" maxLength={12} value={currentPin} onChange={(e)=>setCurrentPin(e.target.value)} required /></label><label>Nuevo PIN<input type="password" inputMode="numeric" pattern="[0-9]{8,12}" maxLength={12} value={newPin} onChange={(e)=>setNewPin(e.target.value)} required /></label><label>Repetir nuevo PIN<input type="password" inputMode="numeric" pattern="[0-9]{8,12}" maxLength={12} value={newPinConfirmation} onChange={(e)=>setNewPinConfirmation(e.target.value)} required /></label><button className="secondary" type="submit" disabled={busy||currentPin.length<8||newPin.length<8}>Cambiar PIN</button>{pinError&&<p className="security-error" role="alert">{pinError}</p>}</form>
             <button className="secondary" onClick={lockApp}>Bloquear LifeOS ahora</button>
           </>}
         </section>

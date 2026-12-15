@@ -31,7 +31,7 @@
 
 ## Etapa 6 — Seguridad
 - [x] PIN general, reingreso por sección y cifrado de campos privados.
-- [ ] Cambio de PIN y recuperación opcional.
+- [x] Cambio de PIN y recuperación con código aleatorio rotatorio.
 - [x] Respaldo cifrado autenticado AES-GCM/PBKDF2.
 - [ ] Avisos manuales de respaldo.
 

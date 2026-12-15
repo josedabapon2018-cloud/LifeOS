@@ -33,3 +33,8 @@ undefined
 .security-panel .notice{margin-top:12px}
 .pin-modal{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.72);backdrop-filter:blur(8px)}
 .pin-modal .writing-form{width:min(100%,380px);box-shadow:0 20px 70px rgba(0,0,0,.35)}
+
+.recovery-code{display:grid;gap:8px;margin:12px 0;padding:12px;border:1px solid var(--accent);border-radius:12px;background:var(--panel)}
+.recovery-code code{padding:10px;border-radius:8px;background:var(--line);font-size:12px;letter-spacing:.04em;overflow-wrap:anywhere;user-select:all}
+.recovery-code small{font-size:10px;color:var(--muted)}
+.security-screen .text-button{margin-top:16px;border:0;background:transparent;color:var(--accent);font-size:12px}

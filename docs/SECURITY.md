@@ -16,7 +16,9 @@ Cada instalación guarda sus datos localmente. No hay cuentas, backend ni sincro
 ## Límites y recuperación
 - Los demás datos de organización (tareas, agenda, objetivos, proyectos y nombres de hábitos) no están cifrados individualmente.
 - El bloqueo de sección vuelve a pedir el PIN, pero usa la misma clave maestra que desbloquea la aplicación; no es una segunda clave criptográfica independiente.
-- No hay recuperación del PIN. Si se olvida, los campos cifrados no se pueden recuperar desde IndexedDB. Se necesita un respaldo cifrado previo y su contraseña independiente.
+- Se genera un código de recuperación aleatorio de alta entropía al configurar el PIN. El código se muestra una sola vez y permite restablecer el PIN y rotar el código.
+- El cambio de PIN vuelve a envolver la misma clave de datos; no requiere descifrar y volver a cifrar todos los registros.
+- Si se pierden tanto el PIN como el código de recuperación, los campos cifrados no se pueden recuperar desde IndexedDB. Se necesita un respaldo cifrado previo y su contraseña independiente.
 - El contador de intentos se guarda en el mismo navegador y no resiste a alguien con acceso técnico al almacenamiento local.
 - El navegador o sistema operativo puede eliminar los datos locales.
 
@@ -38,7 +40,7 @@ Cada instalación guarda sus datos localmente. No hay cuentas, backend ni sincro
 - Solicitar persistencia del navegador cuando esté disponible, sin asumir que será concedida.
 
 ## Pendiente
-- Cambio de PIN con re-cifrado transaccional.
-- Flujo de recuperación opcional con clave de recuperación, si se decide su política.
+- Confirmar el guardado del código de recuperación con una segunda verificación del usuario.
+- Revisar la seguridad en Safari/iPhone real.
 - Revisión independiente de seguridad y pruebas en Safari/iPhone real.
 - Evaluar si se desea cifrar también metadatos como títulos, etiquetas o ubicaciones.
