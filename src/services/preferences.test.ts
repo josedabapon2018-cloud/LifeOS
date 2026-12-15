@@ -10,13 +10,15 @@ const values = new Map<string, string>();
 
 beforeEach(() => {
   values.clear();
-  Object.defineProperty(window, "localStorage", {
+  Object.defineProperty(globalThis, "window", {
     configurable: true,
     value: {
-      getItem: (key: string) => values.get(key) ?? null,
-      setItem: (key: string, value: string) => values.set(key, value),
-      removeItem: (key: string) => values.delete(key),
-      clear: () => values.clear()
+      localStorage: {
+        getItem: (key: string) => values.get(key) ?? null,
+        setItem: (key: string, value: string) => values.set(key, value),
+        removeItem: (key: string) => values.delete(key),
+        clear: () => values.clear()
+      }
     }
   });
 });
