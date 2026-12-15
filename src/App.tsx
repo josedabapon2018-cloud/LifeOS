@@ -444,7 +444,7 @@ export default function App() {
         {calendarView === "day" && <p className="selected-date">{new Intl.DateTimeFormat("es-CL", { weekday: "long", day: "numeric", month: "long" }).format(new Date(selectedDate + "T12:00:00"))}</p>}
         <div className="section-title"><h2>{calendarView === "upcoming" ? "Próximos eventos" : "Eventos del día"}</h2><span className="muted small-count">{calendarView === "upcoming" ? events.length : events.filter((item) => eventOccursOn(item, selectedDate)).length}</span></div>
         <CalendarEventList events={calendarView === "upcoming" ? events.filter((item) => item.startDate >= selectedDate).slice(0, 20) : events.filter((item) => eventOccursOn(item, selectedDate))} onEdit={beginEditEvent} onDelete={removeCalendarEvent} />
-      </>
+      </>}
       {tab === "habits" && <>
         <p className="eyebrow">CONSTANCIA</p>
         <h1>Mis hábitos<span>.</span></h1>
