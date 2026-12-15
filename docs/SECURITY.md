@@ -3,20 +3,31 @@
 ## Modelo de privacidad
 Cada instalación guarda sus datos localmente. No hay cuentas, backend ni sincronización automática. El repositorio puede ser público; los datos personales y respaldos nunca deben entrar al repositorio, issues, logs ni herramientas de terceros.
 
-## Estado implementado
-- Los respaldos nuevos se cifran con AES-256-GCM.
-- La clave se deriva de una contraseña mediante PBKDF2-HMAC-SHA-256 con 310.000 iteraciones y sal aleatoria de 16 bytes.
-- Cada respaldo usa un IV aleatorio de 12 bytes; la autenticación AES-GCM detecta manipulación.
-- La versión del formato, KDF e iteraciones viajan dentro del sobre cifrado.
-- La restauración descifra y valida el respaldo completo antes de abrir la transacción de reemplazo.
-- Se mantiene importación explícita de respaldos JSON antiguos sin cifrar.
-- La contraseña no se guarda en la aplicación. Si se pierde, no se puede recuperar el contenido del respaldo cifrado.
+## Protección local implementada
+- PIN numérico de 8 a 12 dígitos para el bloqueo general al abrir/reabrir la aplicación.
+- Al entrar a Notas o Diario se vuelve a solicitar el PIN.
+- La clave se deriva con PBKDF2-HMAC-SHA-256 (600.000 iteraciones y sal aleatoria de 16 bytes).
+- Notas (título y contenido), entradas del diario (título y contenido) y reflexiones de hábitos se cifran en IndexedDB con AES-256-GCM.
+- Cada campo cifrado usa un IV aleatorio de 12 bytes.
+- La activación migra los datos privados existentes dentro de una transacción; si falla, la migración se revierte.
+- La clave derivada solo se mantiene en memoria mientras la aplicación está desbloqueada.
+- Los intentos fallidos tienen una demora progresiva almacenada localmente.
 
-## Riesgos y pendientes
-- IndexedDB todavía almacena los datos locales sin cifrado.
-- No está implementado el PIN general ni el bloqueo por sección.
-- Un PIN que solo oculta la interfaz no protege frente al acceso directo al almacenamiento del navegador.
-- El sistema operativo o navegador puede eliminar datos locales.
+## Límites y recuperación
+- Los demás datos de organización (tareas, agenda, objetivos, proyectos y nombres de hábitos) no están cifrados individualmente.
+- El bloqueo de sección vuelve a pedir el PIN, pero usa la misma clave maestra que desbloquea la aplicación; no es una segunda clave criptográfica independiente.
+- No hay recuperación del PIN. Si se olvida, los campos cifrados no se pueden recuperar desde IndexedDB. Se necesita un respaldo cifrado previo y su contraseña independiente.
+- El contador de intentos se guarda en el mismo navegador y no resiste a alguien con acceso técnico al almacenamiento local.
+- El navegador o sistema operativo puede eliminar los datos locales.
+
+## Respaldos
+- Los respaldos nuevos se cifran con AES-256-GCM.
+- La clave se deriva mediante PBKDF2-HMAC-SHA-256 con 310.000 iteraciones y sal aleatoria de 16 bytes.
+- Cada archivo usa un IV aleatorio de 12 bytes; AES-GCM detecta manipulación.
+- La contraseña del archivo no se guarda en LifeOS. Si se pierde, no se puede recuperar el respaldo.
+- Antes de exportar, LifeOS descifra en memoria los campos privados y cifra el archivo completo con la contraseña del respaldo.
+- Al restaurar, se descifra y valida el archivo antes de la transacción; si la instalación tiene PIN, los campos privados se vuelven a cifrar con la clave local.
+- Los respaldos JSON antiguos siguen siendo importables, pero no están cifrados.
 
 ## Reglas obligatorias
 - No incluir datos personales, respaldos, claves API, tokens ni secretos en Git.
@@ -26,16 +37,8 @@ Cada instalación guarda sus datos localmente. No hay cuentas, backend ni sincro
 - Validar y revisar dependencias.
 - Solicitar persistencia del navegador cuando esté disponible, sin asumir que será concedida.
 
-## Diseño de protección local pendiente
-La protección general y por sección se implementará con PIN y cifrado de campos privados. Antes de declararla terminada se requiere:
-1. Derivación de clave mediante API criptográfica estándar y sal aleatoria.
-2. Cifrado autenticado con IV único por operación.
-3. Migración transaccional de contenido existente.
-4. Desbloqueo de secciones sin filtrar contenido en búsqueda ni vistas previas.
-5. Política clara al olvidar PIN y opciones de recuperación.
-6. Cambio de PIN y migración sin pérdida.
-
-No almacenar el PIN ni claves derivadas en texto plano. El PIN por sí solo puede tener baja entropía; se requiere derivación versionada y limitación de intentos.
-
-## Pruebas
-Usar datos ficticios. Probar contraseña incorrecta, archivo alterado, pérdida de contraseña, restauración transaccional y compatibilidad de formatos antiguos. No declarar cifrado de IndexedDB hasta que las pruebas lo demuestren.
+## Pendiente
+- Cambio de PIN con re-cifrado transaccional.
+- Flujo de recuperación opcional con clave de recuperación, si se decide su política.
+- Revisión independiente de seguridad y pruebas en Safari/iPhone real.
+- Evaluar si se desea cifrar también metadatos como títulos, etiquetas o ubicaciones.

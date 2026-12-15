@@ -14,7 +14,8 @@
 - [x] Plantillas de tareas y búsqueda global de tareas, eventos, notas, hábitos, proyectos y objetivos (el diario queda excluido).
 - [ ] Historial/calendario/reflexiones/estadísticas de hábitos y pausa.
 - [x] Objetivos, proyectos y progreso derivado de tareas.
-- [ ] PIN general y por sección, recuperación y cifrado.
+- [x] PIN general y reingreso en Notas/Diario; cifrado AES-GCM de notas, diario y reflexiones de hábitos en IndexedDB.
+- [ ] Cambio de PIN y política de recuperación.
 - [x] Respaldo cifrado autenticado con AES-GCM/PBKDF2 y compatibilidad con JSON antiguos.
 - [ ] Recordatorio manual de respaldo.
 - [ ] Papelera uniforme para notas/eventos/hábitos y restauración de archivados.

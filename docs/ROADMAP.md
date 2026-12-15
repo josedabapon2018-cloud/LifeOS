@@ -30,7 +30,8 @@
 - [ ] Prompts opcionales y bloqueo individual.
 
 ## Etapa 6 — Seguridad
-- [ ] PIN general/sección, recuperación y cifrado.
+- [x] PIN general, reingreso por sección y cifrado de campos privados.
+- [ ] Cambio de PIN y recuperación opcional.
 - [x] Respaldo cifrado autenticado AES-GCM/PBKDF2.
 - [ ] Avisos manuales de respaldo.
 

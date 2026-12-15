@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { db } from "../database/db";
 import { backupSchema, type Backup } from "../domain/schemas";
+import { decryptPrivateBackup, encryptPrivateBackup } from "./security";
 
 const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
 
@@ -84,12 +85,13 @@ export async function createBackup(): Promise<Backup> {
     db.tasks.toArray(), db.habits.toArray(), db.habitEntries.toArray(), db.events.toArray(),
     db.notes.toArray(), db.journalEntries.toArray(), db.goals.toArray(), db.projects.toArray(), db.taskTemplates.toArray()
   ]);
-  return backupSchema.parse({
+  const backup = backupSchema.parse({
     app: "LifeOS",
     schemaVersion: 7,
     exportedAt: new Date().toISOString(),
     data: { tasks, habits, habitEntries, events, notes, journalEntries, goals, projects, taskTemplates }
   });
+  return decryptPrivateBackup(backup);
 }
 
 export async function downloadBackup(passphrase: string): Promise<void> {
@@ -143,12 +145,13 @@ export async function restoreBackup(file: File, passphrase?: string): Promise<vo
   } else {
     backup = backupSchema.parse(raw);
   }
-  const events = backup.data.events ?? [];
-  const notes = backup.data.notes ?? [];
-  const journalEntries = backup.data.journalEntries ?? [];
-  const goals = backup.data.goals ?? [];
-  const projects = backup.data.projects ?? [];
-  const taskTemplates = backup.data.taskTemplates ?? [];
+  const privateBackup = await encryptPrivateBackup(backup);
+  const events = privateBackup.data.events ?? [];
+  const notes = privateBackup.data.notes ?? [];
+  const journalEntries = privateBackup.data.journalEntries ?? [];
+  const goals = privateBackup.data.goals ?? [];
+  const projects = privateBackup.data.projects ?? [];
+  const taskTemplates = privateBackup.data.taskTemplates ?? [];
 
   await db.transaction("rw", [db.tasks, db.habits, db.habitEntries, db.events, db.notes, db.journalEntries, db.goals, db.projects, db.taskTemplates], async () => {
     await db.tasks.clear();
@@ -160,9 +163,9 @@ export async function restoreBackup(file: File, passphrase?: string): Promise<vo
     await db.goals.clear();
     await db.projects.clear();
     await db.taskTemplates.clear();
-    await db.tasks.bulkPut(backup.data.tasks);
-    await db.habits.bulkPut(backup.data.habits);
-    await db.habitEntries.bulkPut(backup.data.habitEntries);
+    await db.tasks.bulkPut(privateBackup.data.tasks);
+    await db.habits.bulkPut(privateBackup.data.habits);
+    await db.habitEntries.bulkPut(privateBackup.data.habitEntries);
     await db.events.bulkPut(events);
     await db.notes.bulkPut(notes);
     await db.journalEntries.bulkPut(journalEntries);
