@@ -26,6 +26,14 @@ describe("organización avanzada de tareas",()=>{
   const deleted=await listDeletedTasks();expect(deleted).toHaveLength(1);
   await restoreTask(deleted[0]);expect((await db.tasks.get(task.id))?.deletedAt).toBeUndefined();
  });
+ it("desvincula subtareas y dependencias antes de purgar una tarea",async()=>{
+  const parent=await createTask("Padre");const prerequisite=await createTask("Requisito");
+  const child=await createTask("Hija",{parentId:parent.id,dependsOn:[prerequisite.id]});
+  await db.tasks.update(parent.id,{deletedAt:new Date(Date.now()-31*86400000).toISOString()});
+  await db.tasks.update(prerequisite.id,{deletedAt:new Date(Date.now()-31*86400000).toISOString()});
+  expect(await purgeExpiredTasks()).toBe(2);
+  const saved=await db.tasks.get(child.id);expect(saved?.parentId).toBeUndefined();expect(saved?.dependsOn).toEqual([]);
+ });
  it("purga tareas que superaron treinta días en la papelera",async()=>{
   const task=await createTask("Antigua");
   await db.tasks.update(task.id,{deletedAt:new Date(Date.now()-31*86400000).toISOString()});

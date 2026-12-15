@@ -7,7 +7,10 @@ export async function createTask(title: string, options: {
   dueDate?: string; priority?: Task["priority"]; parentId?: string; dependsOn?: string[]; tags?: string[];
 } = {}): Promise<Task> {
   const now = new Date().toISOString();
-  if (options.parentId && !(await db.tasks.get(options.parentId))) throw new Error("La tarea padre no existe.");
+  if (options.parentId) {
+    const parent = await db.tasks.get(options.parentId);
+    if (!parent || parent.deletedAt || parent.archivedAt) throw new Error("La tarea padre no está disponible.");
+  }
   const task = taskSchema.parse({
     id: crypto.randomUUID(), title, dueDate: options.dueDate, priority: options.priority ?? "medium",
     parentId: options.parentId, dependsOn: options.dependsOn ?? [], tags: options.tags ?? [],
@@ -32,7 +35,8 @@ async function assertValidRelations(candidate: Task): Promise<void> {
     }
   }
   for (const dependency of candidate.dependsOn) {
-    if (dependency === candidate.id || !byId.has(dependency)) throw new Error("Selecciona dependencias que existan y sean distintas de esta tarea.");
+    const required = byId.get(dependency);
+    if (dependency === candidate.id || !required || required.deletedAt || required.archivedAt) throw new Error("Selecciona dependencias activas y distintas de esta tarea.");
     const pending = [dependency];
     const seen = new Set<string>();
     while (pending.length) {
@@ -86,6 +90,22 @@ export async function listDeletedTasks(): Promise<Task[]> {
 export async function purgeExpiredTasks(): Promise<number> {
   const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
   const expired = await db.tasks.filter((task) => Boolean(task.deletedAt) && Date.parse(task.deletedAt!) < cutoff).primaryKeys();
-  await db.tasks.bulkDelete(expired);
+  if (!expired.length) return 0;
+  const expiredIds = new Set(expired.map(String));
+  await db.transaction("rw", db.tasks, async () => {
+    const remaining = await db.tasks.toArray();
+    const detached = remaining.filter((task) => !expiredIds.has(task.id) &&
+      ((task.parentId && expiredIds.has(task.parentId)) || task.dependsOn.some((id) => expiredIds.has(id))));
+    for (const task of detached) {
+      const { parentId: _parentId, ...withoutParent } = task;
+      await db.tasks.put(taskSchema.parse({
+        ...withoutParent,
+        parentId: task.parentId && !expiredIds.has(task.parentId) ? task.parentId : undefined,
+        dependsOn: task.dependsOn.filter((id) => !expiredIds.has(id)),
+        updatedAt: new Date().toISOString()
+      }));
+    }
+    await db.tasks.bulkDelete(expired);
+  });
   return expired.length;
 }
