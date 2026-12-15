@@ -133,10 +133,19 @@ export async function decryptPrivateValue(value: string | undefined): Promise<st
 
 async function encryptExistingPrivateData(): Promise<void> {
   const [notes, journal, entries] = await Promise.all([db.notes.toArray(), db.journalEntries.toArray(), db.habitEntries.toArray()]);
+  const encryptedNotes = await Promise.all(notes.map(async (note) => ({
+    ...note, title: (await encryptPrivateValue(note.title))!, content: (await encryptPrivateValue(note.content))!
+  })));
+  const encryptedJournal = await Promise.all(journal.map(async (entry) => ({
+    ...entry, title: await encryptPrivateValue(entry.title), content: (await encryptPrivateValue(entry.content))!
+  })));
+  const encryptedEntries = await Promise.all(entries.map(async (entry) => ({
+    ...entry, reflection: await encryptPrivateValue(entry.reflection)
+  })));
   await db.transaction("rw", [db.notes, db.journalEntries, db.habitEntries], async () => {
-    for (const note of notes) await db.notes.put({ ...note, title: (await encryptPrivateValue(note.title))!, content: (await encryptPrivateValue(note.content))! });
-    for (const entry of journal) await db.journalEntries.put({ ...entry, title: await encryptPrivateValue(entry.title), content: (await encryptPrivateValue(entry.content))! });
-    for (const entry of entries) await db.habitEntries.put({ ...entry, reflection: await encryptPrivateValue(entry.reflection) });
+    await db.notes.bulkPut(encryptedNotes);
+    await db.journalEntries.bulkPut(encryptedJournal);
+    await db.habitEntries.bulkPut(encryptedEntries);
   });
 }
 
