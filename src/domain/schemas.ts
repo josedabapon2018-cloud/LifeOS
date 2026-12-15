@@ -26,7 +26,8 @@ export const taskSchema = z.object({
 export const habitSchema = z.object({
   id: z.string().uuid(),
   name: z.string().trim().min(1).max(100),
-  weekdays: z.array(z.number().int().min(0).max(6)).min(1).max(7),
+  weekdays: z.array(z.number().int().min(0).max(6)).min(1).max(7)
+    .refine((days) => new Set(days).size === days.length, "No repitas días de la semana."),
   createdAt: isoDateTime,
   updatedAt: isoDateTime,
   deletedAt: isoDateTime.optional()
