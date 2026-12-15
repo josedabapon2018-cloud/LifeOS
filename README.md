@@ -2,34 +2,33 @@
 
 LifeOS es una aplicación personal de organización, diseñada exclusivamente para iPhone como PWA instalable.
 
+**Aplicación publicada:** https://josedabapon2018-cloud.github.io/LifeOS/
+
 ## Estado actual
+Primera versión pública de prueba. Incluye gestión local de tareas, fechas límite, prioridades, búsqueda, filtros y respaldos JSON manuales. Agenda y Hábitos son módulos pendientes; todavía no se considera una versión estable ni se ha validado en un iPhone real.
 
-Fundamentos iniciales en desarrollo. Todavía no es una versión estable ni se ha probado en un iPhone real.
+## Datos y privacidad
+- Los datos se almacenan localmente en el navegador mediante IndexedDB.
+- No hay cuentas, backend ni sincronización automática.
+- Cada instalación mantiene datos independientes.
+- Los respaldos JSON no están cifrados: deben guardarse en un lugar privado.
+- La persistencia local no sustituye un respaldo externo. El navegador o iOS pueden eliminar datos en determinadas circunstancias.
+- El repositorio de código es público; nunca subas datos personales, respaldos, credenciales o secretos.
 
-La rama feat/initial-app-foundation contiene una primera interfaz, creación local de tareas, persistencia con IndexedDB, validación inicial y un flujo básico de exportación/restauración JSON.
-
-## Requisitos
-
+## Requisitos de desarrollo
 - Node.js 20.19 o superior.
 - npm.
 
 ## Desarrollo local
-
-    npm install
-    npm run dev
+```sh
+npm install
+npm run dev
+```
 
 ## Verificaciones
+```sh
+npm test
+npm run build
+```
 
-    npm test
-    npm run build
-
-## Decisiones principales
-
-- Almacenamiento local y funcionamiento offline.
-- Sin cuentas, backend ni sincronización automática por ahora.
-- Respaldos manuales exportables e importables.
-- Datos independientes por dispositivo.
-- Interfaz en español y diseño Dark Premium.
-- No incluir datos reales, credenciales ni respaldos en Git.
-
-Consulta docs/ para conocer el alcance, decisiones, arquitectura, datos, seguridad y estado del proyecto.
+Consulta `docs/` para conocer alcance, decisiones, arquitectura, seguridad y progreso.
