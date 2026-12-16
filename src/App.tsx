@@ -135,7 +135,8 @@ export default function App() {
   const [pinInput, setPinInput] = useState("");
   const [pinConfirmation, setPinConfirmation] = useState("");
   const [pinError, setPinError] = useState("");
-  const [sectionPinPrompt, setSectionPinPrompt] = useState<"notes" | "journal" | null>(null);
+  const [sectionPinPrompt, setSectionPinPrompt] = useState<"notes" | "journal" | "trash" | null>(null);
+  const [trashUnlocked, setTrashUnlocked] = useState(false);
   const [sectionPinInput, setSectionPinInput] = useState("");
   const [sectionPinError, setSectionPinError] = useState("");
   const [recoveryCode, setRecoveryCode] = useState("");
@@ -265,6 +266,10 @@ export default function App() {
   useEffect(() => {
     savePreferences(preferences);
   }, [preferences]);
+
+  useEffect(() => {
+    if (tab !== "settings") setTrashUnlocked(false);
+  }, [tab]);
 
   useEffect(() => {
     if (!unlocked) return;
@@ -624,7 +629,9 @@ export default function App() {
     setBusy(true); setSectionPinError("");
     try {
       await unlockSecurityPin(sectionPinInput);
-      setTab(sectionPinPrompt); setSectionPinPrompt(null); setSectionPinInput("");
+      if (sectionPinPrompt === "trash") setTrashUnlocked(true);
+      else setTab(sectionPinPrompt);
+      setSectionPinPrompt(null); setSectionPinInput("");
     } catch (error) { setSectionPinError(error instanceof Error ? error.message : "PIN incorrecto."); }
     finally { setBusy(false); }
   }
@@ -964,7 +971,7 @@ export default function App() {
         <p className="muted intro">Tus datos se guardan localmente en este dispositivo.</p>
         <section className="preferences-panel" aria-labelledby="trash-title">
           <h2 id="trash-title">Papelera · 30 días</h2>
-          {!deletedTasks.length ? <p className="muted">No hay elementos en la papelera.</p> : deletedTasks.map((item) => <div className="trash-row" key={item.type+item.id}><span><small>{({task:"Tarea",note:"Nota",event:"Evento",habit:"Hábito",goal:"Objetivo",project:"Proyecto"} as const)[item.type]}</small> {item.title}</span><button onClick={() => void restoreDeletedTask(item)}>Restaurar</button></div>)}
+          {!securityConfigured ? <div className="trash-protection"><p className="muted">La papelera está protegida. Activa primero un PIN en la sección Protección y PIN para poder acceder a los elementos eliminados.</p></div> : !trashUnlocked ? <div className="trash-protection"><p className="muted">Los elementos eliminados son privados. Confirma tu PIN para verlos o restaurarlos.</p><button className="secondary" onClick={() => { setSectionPinPrompt("trash"); setSectionPinInput(""); setSectionPinError(""); }}>Desbloquear papelera</button></div> : <>{!deletedTasks.length ? <p className="muted">No hay elementos en la papelera.</p> : deletedTasks.map((item) => <div className="trash-row" key={item.type+item.id}><span><small>{({task:"Tarea",note:"Nota",event:"Evento",habit:"Hábito",goal:"Objetivo",project:"Proyecto"} as const)[item.type]}</small> {item.title}</span><button onClick={() => void restoreDeletedTask(item)}>Restaurar</button></div>)}</>}
         </section>
         <section className="preferences-panel global-search-panel">
           <h2>Buscar en LifeOS</h2>
@@ -1019,7 +1026,7 @@ export default function App() {
           <button className="primary" type="button" onClick={() => { setShowRecoveryDialog(false); setRecoveryCode(""); }}>Ya guardé mi código</button>
         </section>
       </div>}
-      {sectionPinPrompt && <div className="pin-modal"><form className="writing-form" onSubmit={submitSectionUnlock}><h2>Desbloquear {sectionPinPrompt === "notes" ? "Notas" : "Diario"}</h2><label>PIN<input type="password" inputMode="numeric" pattern="[0-9]{8,12}" maxLength={12} value={sectionPinInput} onChange={(e)=>setSectionPinInput(e.target.value)} required placeholder="8 a 12 dígitos"/></label><div className="event-actions"><button className="primary" type="submit" disabled={busy||sectionPinInput.length<8}>Desbloquear sección</button><button type="button" className="cancel-edit" onClick={()=>setSectionPinPrompt(null)}>Cancelar</button></div>{sectionPinError&&<p className="security-error" role="alert">{sectionPinError}</p>}</form></div>}
+      {sectionPinPrompt && <div className="pin-modal"><form className="writing-form" onSubmit={submitSectionUnlock}><h2>Desbloquear {sectionPinPrompt === "notes" ? "Notas" : sectionPinPrompt === "journal" ? "Diario" : "Papelera"}</h2><label>PIN<input type="password" inputMode="numeric" pattern="[0-9]{8,12}" maxLength={12} value={sectionPinInput} onChange={(e)=>setSectionPinInput(e.target.value)} required placeholder="8 a 12 dígitos"/></label><div className="event-actions"><button className="primary" type="submit" disabled={busy||sectionPinInput.length<8}>Desbloquear sección</button><button type="button" className="cancel-edit" onClick={()=>setSectionPinPrompt(null)}>Cancelar</button></div>{sectionPinError&&<p className="security-error" role="alert">{sectionPinError}</p>}</form></div>}
       {message && <p className="message" role="status" aria-live="polite">{message}</p>}
     </main>
     <nav className="bottom-nav" aria-label="Navegación principal">
