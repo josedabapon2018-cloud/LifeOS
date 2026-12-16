@@ -50,3 +50,21 @@ undefined
 .journal-prompt>p{margin:0;font-size:13px;line-height:1.5}
 .journal-prompt>div{display:flex;gap:8px;flex-wrap:wrap}
 .journal-prompt button{min-height:32px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--text);font-size:10px}
+
+/* Vista semanal cronológica: desplazamiento horizontal para pantallas pequeñas. */
+.weekly-schedule-scroll{width:100%;overflow-x:auto;overscroll-behavior-x:contain;border:1px solid var(--line);border-radius:12px;margin:12px 0 20px}
+.weekly-schedule{display:grid;grid-template-columns:48px repeat(7,minmax(108px,1fr));grid-template-rows:42px 36px repeat(24,48px);min-width:804px;position:relative;background:var(--panel)}
+.weekly-time-corner,.weekly-day-heading,.weekly-all-day-label,.weekly-all-day{position:sticky;top:0;z-index:3;background:var(--panel);border-bottom:1px solid var(--line)}
+.weekly-time-corner{grid-column:1;grid-row:1}
+.weekly-day-heading{display:flex;align-items:center;justify-content:center;gap:5px;border-left:1px solid var(--line);font-size:12px}
+.weekly-day-heading small{color:var(--muted);text-transform:capitalize}
+.weekly-all-day-label{grid-column:1;grid-row:2;display:grid;place-items:center;font-size:9px;color:var(--muted);border-bottom:1px solid var(--line)}
+.weekly-all-day{grid-row:2;display:flex;flex-direction:column;gap:2px;padding:3px;border-left:1px solid var(--line);border-bottom:1px solid var(--line);min-width:0}
+.weekly-hour-label{z-index:1;display:flex;justify-content:center;align-items:flex-start;padding-top:3px;font-size:9px;color:var(--muted);border-bottom:1px solid var(--line)}
+.weekly-day-column{z-index:0;border-left:1px solid var(--line);background:repeating-linear-gradient(to bottom,transparent 0,transparent 47px,var(--line) 47px,var(--line) 48px)}
+.weekly-event{z-index:2;display:flex;align-items:flex-start;min-width:0;overflow:hidden;border:1px solid var(--accent);border-radius:6px;background:var(--panel);color:var(--text);font-size:10px}
+.weekly-event>button:first-child{flex:1;min-width:0;padding:4px;text-align:left;overflow:hidden;overflow-wrap:anywhere;color:inherit;background:transparent;border:0;font-size:10px}
+.weekly-event small{display:block;color:var(--muted);font-size:9px}
+.weekly-event-delete{flex:none;width:22px;min-height:24px;padding:0;border:0;background:transparent;color:var(--muted)}
+.all-day-event{background:var(--line);border-color:var(--line)}
+@media(prefers-reduced-motion:no-preference){.weekly-schedule-scroll{scroll-behavior:smooth}}
