@@ -5,7 +5,7 @@ function formatDueDate(value: string): string {
   return new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "short" }).format(new Date(value + "T12:00:00"));
 }
 
-function TaskList({ tasks, onToggle, onEdit, onDelete, onFavorite, onArchive }: {
+export function TaskList({ tasks, onToggle, onEdit, onDelete, onFavorite, onArchive }: {
   tasks: Task[];
   onToggle: (task: Task) => void;
   onEdit: (task: Task) => void;

@@ -1,7 +1,7 @@
 import { CalendarDays, Pencil, Trash2 } from "lucide-react";
 import type { CalendarEvent } from "../domain/schemas";
 
-function WeeklySchedule({ dates, events, onEdit, onDelete }: {
+export function WeeklySchedule({ dates, events, onEdit, onDelete }: {
   dates: string[];
   events: { event: CalendarEvent; occurrenceDate: string }[];
   onEdit: (event: CalendarEvent) => void;
@@ -39,7 +39,7 @@ function WeeklySchedule({ dates, events, onEdit, onDelete }: {
   </div>;
 }
 
-function CalendarEventList({ events, onEdit, onDelete }: {
+export function CalendarEventList({ events, onEdit, onDelete }: {
   events: { event: CalendarEvent; occurrenceDate: string }[];
   onEdit: (event: CalendarEvent) => void;
   onDelete: (event: CalendarEvent) => void;

@@ -13,7 +13,7 @@ function localDateISO(): string {
   return local.toISOString().slice(0, 10);
 }
 
-function HabitList({ habits, entries, onToggle, onEdit, onDelete, onArchive }: {
+export function HabitList({ habits, entries, onToggle, onEdit, onDelete, onArchive }: {
   habits: Habit[];
   entries: HabitEntry[];
   onToggle: (habit: Habit) => void;
