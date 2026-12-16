@@ -1,6 +1,6 @@
 # LifeOS — Estado del proyecto
 
-Última actualización: 2026-12-15
+Última actualización: 2026-12-16
 
 ## Implementado
 - [x] PWA, GitHub Pages, Dexie/IndexedDB y persistencia local.

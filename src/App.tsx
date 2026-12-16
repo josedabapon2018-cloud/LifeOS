@@ -141,6 +141,7 @@ export default function App() {
   const [sectionPinInput, setSectionPinInput] = useState("");
   const [sectionPinError, setSectionPinError] = useState("");
   const [recoveryCode, setRecoveryCode] = useState("");
+  const [showRecoveryDialog, setShowRecoveryDialog] = useState(false);
   const [showRecoveryForm, setShowRecoveryForm] = useState(false);
   const [recoveryInput, setRecoveryInput] = useState("");
   const [recoveryNewPin, setRecoveryNewPin] = useState("");
@@ -549,7 +550,6 @@ export default function App() {
       await refreshNotes();
       await refreshJournal();
       await refreshDeleted();
-      await refreshDeleted();
       await refreshProjects();
       resetTaskForm();
       resetHabitForm();
@@ -567,7 +567,7 @@ export default function App() {
     setBusy(true); setPinError("");
     try {
       const recovery = await setupSecurityPin(pinInput);
-      setRecoveryCode(recovery);
+      setRecoveryCode(recovery); setShowRecoveryDialog(true);
       setSecurityConfigured(true); setUnlocked(true); setPinInput(""); setPinConfirmation("");
       setMessage("Protección activada. Notas y diario pedirán el PIN al entrar.");
     } catch (error) { setPinError(error instanceof Error ? error.message : "No se pudo activar la protección."); }
@@ -587,7 +587,7 @@ export default function App() {
     setBusy(true); setPinError("");
     try {
       const newRecovery = await resetSecurityPinWithRecovery(recoveryInput, recoveryNewPin);
-      setRecoveryCode(newRecovery); setSecurityConfigured(true); setUnlocked(true);
+      setRecoveryCode(newRecovery); setShowRecoveryDialog(true); setSecurityConfigured(true); setUnlocked(true);
       setRecoveryInput(""); setRecoveryNewPin(""); setRecoveryPinConfirmation(""); setShowRecoveryForm(false); setTab("home");
       setMessage("PIN recuperado. Guarda el nuevo código de recuperación.");
     } catch (error) { setPinError(error instanceof Error ? error.message : "No se pudo recuperar el PIN."); }
@@ -600,7 +600,7 @@ export default function App() {
     setBusy(true); setPinError("");
     try {
       const newRecovery = await changeSecurityPin(currentPin, newPin);
-      setRecoveryCode(newRecovery); setCurrentPin(""); setNewPin(""); setNewPinConfirmation("");
+      setRecoveryCode(newRecovery); setShowRecoveryDialog(true); setCurrentPin(""); setNewPin(""); setNewPinConfirmation("");
       setMessage("PIN cambiado. Guarda el nuevo código de recuperación.");
     } catch (error) { setPinError(error instanceof Error ? error.message : "No se pudo cambiar el PIN."); }
     finally { setBusy(false); }
@@ -955,9 +955,17 @@ export default function App() {
         </section>
         <section className="setting"><ArrowDownToLine /><div><b>Crear respaldo</b><p>Guarda una copia cifrada de tus datos. Necesitarás su contraseña para restaurarla.</p></div><button disabled={busy} onClick={() => void exportEncryptedBackup()}>Exportar</button></section>
         <section className="setting"><ArrowDownToLine /><div><b>Restaurar respaldo</b><p>Reemplaza los datos de este dispositivo.</p></div><label className="file-button">Importar<input type="file" accept="application/vnd.lifeos.backup+json,.lifeos,application/json,.json" onChange={importBackup} disabled={busy} /></label></section>
-        <p className="notice">Los respaldos nuevos se cifran con AES-GCM y una contraseña que solo tú conoces. Los respaldos JSON antiguos siguen siendo importables, pero no están cifrados. Los datos dentro de IndexedDB todavía no están cifrados ni protegidos por PIN.</p>
+        <p className="notice">Los respaldos nuevos se cifran con AES-GCM y una contraseña que solo tú conoces. Los respaldos JSON antiguos siguen siendo importables, pero no están cifrados. Si activas la protección por PIN, las notas, el diario y las reflexiones de hábitos se cifran en IndexedDB. Las tareas, eventos, proyectos y otros metadatos no se cifran individualmente.</p>
         <p className="version">LifeOS · versión inicial</p>
       </>}
+      {showRecoveryDialog && recoveryCode && <div className="pin-modal" role="dialog" aria-modal="true" aria-labelledby="recovery-dialog-title">
+        <section className="writing-form">
+          <h2 id="recovery-dialog-title">Guarda tu código de recuperación</h2>
+          <p className="muted">Este código permite recuperar el acceso si olvidas tu PIN. No se guarda en LifeOS y no podremos volver a mostrarlo después de cerrar esta ventana.</p>
+          <div className="recovery-code"><b>Tu código</b><code>{recoveryCode}</code><small>Guárdalo fuera de este dispositivo, en un lugar seguro y separado del PIN.</small></div>
+          <button className="primary" type="button" onClick={() => { setShowRecoveryDialog(false); setRecoveryCode(""); }}>Ya guardé mi código</button>
+        </section>
+      </div>}
       {sectionPinPrompt && <div className="pin-modal"><form className="writing-form" onSubmit={submitSectionUnlock}><h2>Desbloquear {sectionPinPrompt === "notes" ? "Notas" : "Diario"}</h2><label>PIN<input type="password" inputMode="numeric" pattern="[0-9]{8,12}" maxLength={12} value={sectionPinInput} onChange={(e)=>setSectionPinInput(e.target.value)} required placeholder="8 a 12 dígitos"/></label><div className="event-actions"><button className="primary" type="submit" disabled={busy||sectionPinInput.length<8}>Desbloquear sección</button><button type="button" className="cancel-edit" onClick={()=>setSectionPinPrompt(null)}>Cancelar</button></div>{sectionPinError&&<p className="security-error" role="alert">{sectionPinError}</p>}</form></div>}
       {message && <p className="message" role="status">{message}</p>}
     </main>

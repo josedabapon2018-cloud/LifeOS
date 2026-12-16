@@ -40,7 +40,7 @@ Cada instalación guarda sus datos localmente. No hay cuentas, backend ni sincro
 - Solicitar persistencia del navegador cuando esté disponible, sin asumir que será concedida.
 
 ## Pendiente
-- Confirmar el guardado del código de recuperación con una segunda verificación del usuario.
+- La configuración, recuperación y cambio de PIN muestran el nuevo código en un diálogo que exige confirmar que fue guardado antes de continuar.
 - Revisar la seguridad en Safari/iPhone real.
 - Revisión independiente de seguridad y pruebas en Safari/iPhone real.
 - Evaluar si se desea cifrar también metadatos como títulos, etiquetas o ubicaciones.
