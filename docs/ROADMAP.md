@@ -3,7 +3,9 @@
 ## Etapa 0 — Preparación
 - [x] Auditoría, documentación y pruebas iniciales.
 - [x] Lockfile reproducible y npm ci verificado en CI.
-- [ ] Refactor incremental de App.tsx y fixtures de migración.
+- [x] Fixtures de migración v1/v3/v5 hasta v7.
+- [x] Primera extracción de componentes reutilizables.
+- [ ] Continuar el refactor incremental de App.tsx y cubrir las fronteras v2/v4/v6.
 
 ## Etapa 1 — Interfaz
 - [x] Inicio, navegación, preferencias y temas.
@@ -37,8 +39,13 @@
 - [x] Recordatorio visible de respaldo cifrado a los 30 días.
 
 ## Etapa 7 — Integración
-- [ ] Fixtures completos para cada migración, pruebas integrales y auditoría de accesibilidad.
+- [x] Fixtures sintéticos v1/v3/v5 y pruebas de integración.
+- [ ] Ampliar fixtures a cada frontera de migración y completar auditoría de accesibilidad.
 - [ ] Validación real PWA/offline/VoiceOver en iPhone.
+
+## Pendientes de validación técnica
+- [ ] Revisar y resolver de forma controlada las vulnerabilidades transitivas reportadas por npm audit; no aplicar actualizaciones mayores automáticas sin comprobar compatibilidad.
+- [ ] Validación manual en Safari/iPhone y VoiceOver.
 
 ## Fuera del alcance
 Backend, cuentas, sincronización automática/en segundo plano, escritorio, funciones sociales y push.

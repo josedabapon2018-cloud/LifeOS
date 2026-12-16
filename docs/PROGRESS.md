@@ -19,9 +19,12 @@
 - [x] Respaldo cifrado autenticado con AES-GCM/PBKDF2 y compatibilidad con JSON antiguos.
 - [x] Recordatorio manual visible de respaldo cifrado a los 30 días.
 - [x] Papelera unificada de tareas, notas, eventos, hábitos, objetivos y proyectos con restauración y purga a 30 días; notas archivadas restaurables.
-- [ ] Refactor de App.tsx y fixtures de migración completas.
-- [ ] Auditoría de accesibilidad completa y pruebas con VoiceOver.
+- [x] Fixtures de migración sintéticos desde IndexedDB v1, v3 y v5 hasta v7, con preservación de registros.
+- [x] Primera extracción de listas, navegación y vistas de agenda a componentes reutilizables.
+- [ ] Continuar refactor modular de App.tsx y ampliar fixtures a cada frontera de versión.
+- [ ] Auditoría de accesibilidad completa, pruebas con VoiceOver y revisión manual de contraste/tamaños táctiles.
 - [x] Lockfile reproducible y CI con npm ci.
-- [ ] Validación real en iPhone: instalación, persistencia, offline, Archivos y VoiceOver.
+- [ ] Validación real en iPhone: instalación, persistencia, offline, Archivos, agenda semanal y VoiceOver.
+- [ ] Triage de vulnerabilidades transitivas detectadas por npm audit en CI; actualizar solo después de verificar compatibilidad.
 
 No confundir implementación, CI y pruebas reales en iPhone.

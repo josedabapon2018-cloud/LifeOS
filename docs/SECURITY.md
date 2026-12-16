@@ -43,4 +43,5 @@ Cada instalación guarda sus datos localmente. No hay cuentas, backend ni sincro
 - La configuración, recuperación y cambio de PIN muestran el nuevo código en un diálogo que exige confirmar que fue guardado antes de continuar.
 - Revisar la seguridad en Safari/iPhone real.
 - Revisión independiente de seguridad y pruebas en Safari/iPhone real.
+- Triage de las vulnerabilidades transitivas reportadas por npm audit; evitar `npm audit fix --force` sin revisar cambios de versión y compatibilidad.
 - Evaluar si se desea cifrar también metadatos como títulos, etiquetas o ubicaciones.
