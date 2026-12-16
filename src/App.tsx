@@ -24,6 +24,13 @@ import { CalendarEventList, WeeklySchedule } from "./components/CalendarViews";
 type Tab = "home" | "tasks" | "calendar" | "habits" | "settings" | "notes" | "journal" | "projects";
 type TaskFilter = "all" | "pending" | "completed" | "archived";
 type Priority = Task["priority"];
+
+const WEEKDAYS = [
+  { value: 1, label: "L" }, { value: 2, label: "M" }, { value: 3, label: "X" },
+  { value: 4, label: "J" }, { value: 5, label: "V" }, { value: 6, label: "S" },
+  { value: 0, label: "D" }
+];
+
 type CalendarView = "month" | "week" | "day" | "upcoming";
 type GlobalResult = { type: "task" | "event" | "note" | "habit" | "project" | "goal"; id: string; title: string; detail: string };
 
