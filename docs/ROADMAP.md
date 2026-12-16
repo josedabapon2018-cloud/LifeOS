@@ -2,12 +2,12 @@
 
 ## Etapa 0 — Preparación
 - [x] Auditoría, documentación y pruebas iniciales.
-- [ ] Lockfile reproducible y npm ci.
+- [x] Lockfile reproducible y npm ci verificado en CI.
 - [ ] Refactor incremental de App.tsx y fixtures de migración.
 
 ## Etapa 1 — Interfaz
 - [x] Inicio, navegación, preferencias y temas.
-- [ ] Accesibilidad completa y resumen diario ampliado.
+- [ ] Auditoría de accesibilidad completa, pruebas con VoiceOver y resumen diario ampliado.
 
 ## Etapa 2 — Organización
 - [x] Subtareas y dependencias con validación de ciclos.
@@ -17,7 +17,8 @@
 
 ## Etapa 3 — Agenda
 - [x] CRUD, recurrencias y vistas Mes/Semana/Día/Próximos.
-- [ ] Vista semanal horaria y validación en iPhone.
+- [x] Vista semanal horaria de 24 horas y siete días.
+- [ ] Validación visual/funcional en iPhone.
 
 ## Etapa 4 — Hábitos, objetivos y proyectos
 - [x] Seguimiento básico semanal.
@@ -27,7 +28,7 @@
 ## Etapa 5 — Notas y diario
 - [x] Notas locales con etiquetas, favoritos y archivo.
 - [x] Diario local por fecha y respaldo.
-- [ ] Prompts opcionales y bloqueo individual.
+- [x] Prompts opcionales y bloqueo con PIN al entrar a Notas/Diario.
 
 ## Etapa 6 — Seguridad
 - [x] PIN general, reingreso por sección y cifrado de campos privados.
@@ -36,7 +37,7 @@
 - [x] Recordatorio visible de respaldo cifrado a los 30 días.
 
 ## Etapa 7 — Integración
-- [ ] Migraciones con fixtures, pruebas integrales y accesibilidad.
+- [ ] Fixtures completos para cada migración, pruebas integrales y auditoría de accesibilidad.
 - [ ] Validación real PWA/offline/VoiceOver en iPhone.
 
 ## Fuera del alcance

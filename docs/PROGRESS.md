@@ -17,10 +17,11 @@
 - [x] PIN general y reingreso en Notas/Diario; cifrado AES-GCM de notas, diario y reflexiones de hábitos en IndexedDB.
 - [x] Cambio de PIN y código de recuperación rotatorio.
 - [x] Respaldo cifrado autenticado con AES-GCM/PBKDF2 y compatibilidad con JSON antiguos.
-- [ ] Recordatorio manual de respaldo.
-- [x] Papelera unificada de tareas, notas, eventos y hábitos con restauración y purga a 30 días; notas archivadas restaurables.
-- [ ] Refactor de App.tsx, fixtures de migración y accesibilidad completa.
-- [ ] Lockfile reproducible (npm ci).
+- [x] Recordatorio manual visible de respaldo cifrado a los 30 días.
+- [x] Papelera unificada de tareas, notas, eventos, hábitos, objetivos y proyectos con restauración y purga a 30 días; notas archivadas restaurables.
+- [ ] Refactor de App.tsx y fixtures de migración completas.
+- [ ] Auditoría de accesibilidad completa y pruebas con VoiceOver.
+- [x] Lockfile reproducible y CI con npm ci.
 - [ ] Validación real en iPhone: instalación, persistencia, offline, Archivos y VoiceOver.
 
 No confundir implementación, CI y pruebas reales en iPhone.

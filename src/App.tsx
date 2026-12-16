@@ -765,12 +765,13 @@ export default function App() {
   </div>;
 
   return <div className={`shell theme-${preferences.theme}`} data-font-size={preferences.fontSize} data-reduce-motion={preferences.reduceMotion}>
+    <a className="skip-link" href="#main-content">Saltar al contenido principal</a>
     <header className="topbar">
       <div className="brand-icon" aria-hidden="true">L</div>
       <b>lifeos</b>
       <button className="icon-button" onClick={() => setTab("settings")} aria-label="Configuración"><Settings2 /></button>
     </header>
-    <main className="content">
+    <main className="content" id="main-content" tabIndex={-1}>
       {tab === "home" && <>
         <p className="eyebrow">{dateLabel()}</p>
         <h1>Tu día, <span>a tu ritmo.</span></h1>
@@ -1021,7 +1022,7 @@ export default function App() {
         </section>
       </div>}
       {sectionPinPrompt && <div className="pin-modal"><form className="writing-form" onSubmit={submitSectionUnlock}><h2>Desbloquear {sectionPinPrompt === "notes" ? "Notas" : "Diario"}</h2><label>PIN<input type="password" inputMode="numeric" pattern="[0-9]{8,12}" maxLength={12} value={sectionPinInput} onChange={(e)=>setSectionPinInput(e.target.value)} required placeholder="8 a 12 dígitos"/></label><div className="event-actions"><button className="primary" type="submit" disabled={busy||sectionPinInput.length<8}>Desbloquear sección</button><button type="button" className="cancel-edit" onClick={()=>setSectionPinPrompt(null)}>Cancelar</button></div>{sectionPinError&&<p className="security-error" role="alert">{sectionPinError}</p>}</form></div>}
-      {message && <p className="message" role="status">{message}</p>}
+      {message && <p className="message" role="status" aria-live="polite">{message}</p>}
     </main>
     <nav className="bottom-nav" aria-label="Navegación principal">
       <NavButton active={tab === "home"} label="Inicio" onClick={() => setTab("home")}><House /></NavButton>
