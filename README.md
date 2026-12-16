@@ -6,7 +6,7 @@ LifeOS es una aplicación personal de organización para iPhone, distribuida com
 
 ## Estado actual
 
-La base funcional incluye tareas, hábitos básicos, agenda, notas y diario, con almacenamiento local Dexie/IndexedDB y respaldos JSON manuales. Objetivos/proyectos, organización avanzada y protección mediante PIN/cifrado siguen pendientes. La publicación y el CI han pasado, pero todavía falta validar la experiencia completa en un iPhone real.
+La base funcional incluye tareas organizadas por proyectos, objetivos con progreso derivado, hábitos básicos, agenda, notas y diario, con almacenamiento local Dexie/IndexedDB y respaldos manuales cifrados. Incluye PIN, cifrado de notas/diario/reflexiones, recuperación y papelera; quedan pendientes el pulido de accesibilidad, la vista semanal horaria, fixtures completos de migración y validación en iPhone real. La publicación y el CI han pasado, pero todavía falta validar la experiencia completa en un iPhone real.
 
 Consulta [docs/PROGRESS.md](docs/PROGRESS.md) para el estado detallado y [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) para el orden de trabajo.
 

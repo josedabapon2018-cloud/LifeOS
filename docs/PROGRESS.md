@@ -1,24 +1,25 @@
 # LifeOS — Estado del proyecto
 
-Última actualización: 2026-12-15
+Última actualización: 2026-12-16
 
 ## Implementado
 - [x] PWA, GitHub Pages, Dexie/IndexedDB y persistencia local.
-- [x] Tareas básicas y seguimiento semanal de hábitos.
-- [x] Agenda CRUD, recurrencias y vistas Mes/Semana/Día/Próximos.
+- [x] Tareas con fechas, prioridades, subtareas, dependencias, etiquetas, favoritos, archivo y papelera de 30 días.
+- [x] Hábitos con programación semanal, pausa por fecha, historial de 30 días, racha y reflexiones opcionales; agenda con recurrencias.
 - [x] Preferencias de tema, tamaño de texto y reducción de movimiento.
-- [x] Notas locales con etiquetas, favoritos y archivo.
-- [x] Diario local con una entrada por fecha.
-- [x] Respaldos manuales JSON v3 con notas y diario; compatibilidad con v1/v2.
+- [x] Notas locales con etiquetas, favoritos y archivo; diario por fecha.
+- [x] Respaldos manuales JSON v7, compatibles con v1/v2/v3.
 
 ## Pendiente
-- [ ] Subtareas, dependencias, etiquetas globales y plantillas.
-- [ ] Papelera de 30 días y restauración.
-- [ ] Historial/calendario/reflexiones/estadísticas de hábitos y pausa.
-- [ ] Objetivos, proyectos y progreso automático.
-- [ ] PIN general y por sección, recuperación y cifrado.
-- [ ] Respaldo cifrado autenticado y recordatorio manual.
-- [ ] Refactor incremental de App.tsx, fixtures de migración y accesibilidad completa.
+- [x] Plantillas de tareas y búsqueda global de tareas, eventos, notas, hábitos, proyectos y objetivos (el diario queda excluido).
+- [x] Historial/calendario de 30 días, reflexiones, racha, pausa y archivo/restauración de hábitos.
+- [x] Objetivos, proyectos y progreso derivado de tareas.
+- [x] PIN general y reingreso en Notas/Diario; cifrado AES-GCM de notas, diario y reflexiones de hábitos en IndexedDB.
+- [x] Cambio de PIN y código de recuperación rotatorio.
+- [x] Respaldo cifrado autenticado con AES-GCM/PBKDF2 y compatibilidad con JSON antiguos.
+- [ ] Recordatorio manual de respaldo.
+- [x] Papelera unificada de tareas, notas, eventos y hábitos con restauración y purga a 30 días; notas archivadas restaurables.
+- [ ] Refactor de App.tsx, fixtures de migración y accesibilidad completa.
 - [ ] Lockfile reproducible (npm ci).
 - [ ] Validación real en iPhone: instalación, persistencia, offline, Archivos y VoiceOver.
 
