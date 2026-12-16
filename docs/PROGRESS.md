@@ -13,7 +13,7 @@
 ## Pendiente
 - [x] Plantillas de tareas y búsqueda global de tareas, eventos, notas, hábitos, proyectos y objetivos (el diario queda excluido).
 - [x] Historial/calendario de 30 días, reflexiones, racha, pausa y archivo/restauración de hábitos.
-- [x] Objetivos, proyectos y progreso derivado de tareas.
+- [x] Objetivos/proyectos con creación, edición, progreso derivado, papelera y restauración.
 - [x] PIN general y reingreso en Notas/Diario; cifrado AES-GCM de notas, diario y reflexiones de hábitos en IndexedDB.
 - [x] Cambio de PIN y código de recuperación rotatorio.
 - [x] Respaldo cifrado autenticado con AES-GCM/PBKDF2 y compatibilidad con JSON antiguos.

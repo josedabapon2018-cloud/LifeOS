@@ -13,7 +13,7 @@ import { createCalendarEvent, deleteCalendarEvent, listCalendarEvents, updateCal
 import { loadPreferences, savePreferences, type Preferences } from "./services/preferences";
 import { archiveNote, createNote, deleteNote, listNotes, unarchiveNote, updateNote } from "./services/notes";
 import { listJournalEntries, saveJournalEntry } from "./services/journal";
-import { createGoal, createProject, listGoals, listProjectSummaries, type ProjectSummary } from "./services/projects";
+import { createGoal, createProject, deleteGoal, deleteProject, listGoals, listProjectSummaries, updateGoal, updateProject, type ProjectSummary } from "./services/projects";
 import { changeSecurityPin, hasSecurityPin, lockSecurity, resetSecurityPinWithRecovery, setupSecurityPin, unlockSecurityPin } from "./services/security";
 import { createTaskTemplate, deleteTaskTemplate, listTaskTemplates } from "./services/task-templates";
 import { listTrash, purgeExpiredTrash, restoreTrashItem, type TrashItem } from "./services/trash";
@@ -171,9 +171,11 @@ export default function App() {
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [projectTitle, setProjectTitle] = useState("");
+  const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
   const [projectDescription, setProjectDescription] = useState("");
   const [projectGoalId, setProjectGoalId] = useState("");
   const [goalTitle, setGoalTitle] = useState("");
+  const [editingGoalId, setEditingGoalId] = useState<string | null>(null);
   const [goalDescription, setGoalDescription] = useState("");
   const [goalDate, setGoalDate] = useState("");
   const [taskTemplates, setTaskTemplates] = useState<TaskTemplate[]>([]);
@@ -346,7 +348,7 @@ export default function App() {
     else await archiveTask(task);
     await refreshTasks();
   }
-  async function restoreDeletedTask(item: TrashItem) { await restoreTrashItem(item); await refreshDeleted(); await refreshTasks(); await refreshNotes(); await refreshHabits(); await refreshEvents(); }
+  async function restoreDeletedTask(item: TrashItem) { await restoreTrashItem(item); await refreshDeleted(); await refreshTasks(); await refreshNotes(); await refreshHabits(); await refreshEvents(); await refreshProjects(); }
 
   async function changeTask(task: Task) {
     try {
@@ -671,6 +673,58 @@ export default function App() {
     finally { setBusy(false); }
   }
 
+  async function saveGoal(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!goalTitle.trim() || busy) return;
+    setBusy(true);
+    try {
+      if (editingGoalId) {
+        const current = goals.find((goal) => goal.id === editingGoalId);
+        if (!current) throw new Error("El objetivo ya no existe.");
+        await updateGoal(current, { title: goalTitle.trim(), description: goalDescription, targetDate: goalDate || undefined });
+      } else await createGoal(goalTitle.trim(), goalDescription, goalDate || undefined);
+      setGoalTitle(""); setGoalDescription(""); setGoalDate(""); setEditingGoalId(null);
+      await refreshProjects(); setMessage(editingGoalId ? "Objetivo actualizado." : "Objetivo creado.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "No se pudo guardar el objetivo."); }
+    finally { setBusy(false); }
+  }
+
+  async function saveProject(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!projectTitle.trim() || busy) return;
+    setBusy(true);
+    try {
+      if (editingProjectId) {
+        const current = projects.find((item) => item.project.id === editingProjectId)?.project;
+        if (!current) throw new Error("El proyecto ya no existe.");
+        await updateProject(current, { title: projectTitle.trim(), description: projectDescription, goalId: projectGoalId || undefined });
+      } else await createProject(projectTitle.trim(), projectDescription, projectGoalId || undefined);
+      setProjectTitle(""); setProjectDescription(""); setProjectGoalId(""); setEditingProjectId(null);
+      await refreshProjects(); setMessage(editingProjectId ? "Proyecto actualizado." : "Proyecto creado.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "No se pudo guardar el proyecto."); }
+    finally { setBusy(false); }
+  }
+
+  async function removeGoal(goal: Goal) {
+    if (!window.confirm("¿Enviar este objetivo a la papelera? Sus proyectos seguirán disponibles.")) return;
+    try { await deleteGoal(goal); await refreshProjects(); await refreshDeleted(); setMessage("Objetivo enviado a la papelera."); }
+    catch { setMessage("No se pudo eliminar el objetivo."); }
+  }
+
+  async function removeProject(project: ProjectSummary["project"]) {
+    if (!window.confirm("¿Enviar este proyecto a la papelera? Sus tareas se conservarán.")) return;
+    try { await deleteProject(project); await refreshProjects(); await refreshDeleted(); setMessage("Proyecto enviado a la papelera."); }
+    catch { setMessage("No se pudo eliminar el proyecto."); }
+  }
+
+  function editGoal(goal: Goal) {
+    setGoalTitle(goal.title); setGoalDescription(goal.description ?? ""); setGoalDate(goal.targetDate ?? ""); setEditingGoalId(goal.id);
+  }
+
+  function editProject(project: ProjectSummary["project"]) {
+    setProjectTitle(project.title); setProjectDescription(project.description ?? ""); setProjectGoalId(project.goalId ?? ""); setEditingProjectId(project.id);
+  }
+
   async function saveJournal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -859,22 +913,22 @@ export default function App() {
       {tab === "projects" && <>
         <p className="eyebrow">PLANIFICACIÓN A LARGO PLAZO</p><h1>Objetivos y proyectos<span>.</span></h1>
         <p className="muted intro">Divide lo que quieres lograr en proyectos y tareas concretas.</p>
-        <form className="writing-form" onSubmit={async (e)=>{e.preventDefault();if(!goalTitle.trim()||busy)return;setBusy(true);try{await createGoal(goalTitle,goalDescription,goalDate);setGoalTitle("");setGoalDescription("");setGoalDate("");await refreshProjects();setMessage("Objetivo creado.");}catch{setMessage("No se pudo crear el objetivo.");}finally{setBusy(false);}}}>
-          <h2>Nuevo objetivo</h2><label>Nombre<input value={goalTitle} onChange={(e)=>setGoalTitle(e.target.value)} maxLength={160} required placeholder="¿Qué quieres conseguir?" /></label>
+        <form className="writing-form" onSubmit={saveGoal}>
+          <h2>{editingGoalId ? "Editar objetivo" : "Nuevo objetivo"}</h2><label>Nombre<input value={goalTitle} onChange={(e)=>setGoalTitle(e.target.value)} maxLength={160} required placeholder="¿Qué quieres conseguir?" /></label>
           <label>Descripción<textarea value={goalDescription} onChange={(e)=>setGoalDescription(e.target.value)} maxLength={2000} rows={2} /></label>
           <label>Fecha objetivo<input type="date" value={goalDate} onChange={(e)=>setGoalDate(e.target.value)} /></label>
-          <button className="primary" type="submit" disabled={!goalTitle.trim()||busy}>Crear objetivo</button>
+          <div className="event-actions"><button className="primary" type="submit" disabled={!goalTitle.trim()||busy}>{editingGoalId ? "Guardar cambios" : "Crear objetivo"}</button>{editingGoalId && <button type="button" className="cancel-edit" onClick={()=>{setEditingGoalId(null);setGoalTitle("");setGoalDescription("");setGoalDate("");}}>Cancelar</button>}</div>
         </form>
-        <form className="writing-form" onSubmit={async (e)=>{e.preventDefault();if(!projectTitle.trim()||busy)return;setBusy(true);try{await createProject(projectTitle,projectDescription,projectGoalId||undefined);setProjectTitle("");setProjectDescription("");setProjectGoalId("");await refreshProjects();setMessage("Proyecto creado.");}catch(error){setMessage(error instanceof Error?error.message:"No se pudo crear el proyecto.");}finally{setBusy(false);}}}>
-          <h2>Nuevo proyecto</h2><label>Nombre<input value={projectTitle} onChange={(e)=>setProjectTitle(e.target.value)} maxLength={160} required placeholder="Nombre del proyecto" /></label>
+        <form className="writing-form" onSubmit={saveProject}>
+          <h2>{editingProjectId ? "Editar proyecto" : "Nuevo proyecto"}</h2><label>Nombre<input value={projectTitle} onChange={(e)=>setProjectTitle(e.target.value)} maxLength={160} required placeholder="Nombre del proyecto" /></label>
           <label>Descripción<textarea value={projectDescription} onChange={(e)=>setProjectDescription(e.target.value)} maxLength={2000} rows={2} /></label>
           <label>Vincular a objetivo<select value={projectGoalId} onChange={(e)=>setProjectGoalId(e.target.value)}><option value="">Sin objetivo</option>{goals.map((goal)=><option key={goal.id} value={goal.id}>{goal.title}</option>)}</select></label>
-          <button className="primary" type="submit" disabled={!projectTitle.trim()||busy}>Crear proyecto</button>
+          <div className="event-actions"><button className="primary" type="submit" disabled={!projectTitle.trim()||busy}>{editingProjectId ? "Guardar cambios" : "Crear proyecto"}</button>{editingProjectId && <button type="button" className="cancel-edit" onClick={()=>{setEditingProjectId(null);setProjectTitle("");setProjectDescription("");setProjectGoalId("");}}>Cancelar</button>}</div>
         </form>
         <div className="section-title"><h2>Proyectos activos</h2><span className="muted small-count">{projects.length}</span></div>
-        {!projects.length?<div className="empty">Todavía no tienes proyectos.</div>:<ul className="note-list">{projects.map(({project,totalTasks,completedTasks,progress})=><li className="note-card" key={project.id}><b>{project.title}</b><p>{project.description||"Sin descripción"}</p>{project.goalId&&<small>Objetivo: {goals.find((g)=>g.id===project.goalId)?.title??"No disponible"}</small>}<div className="progress-track"><span style={{width:progress+"%"}} /></div><small>{completedTasks} de {totalTasks} tareas · {progress}% completado</small></li>)}</ul>}
+        {!projects.length?<div className="empty">Todavía no tienes proyectos.</div>:<ul className="note-list">{projects.map(({project,totalTasks,completedTasks,progress})=><li className="note-card" key={project.id}><b>{project.title}</b><p>{project.description||"Sin descripción"}</p>{project.goalId&&<small>Objetivo: {goals.find((g)=>g.id===project.goalId)?.title??"No disponible"}</small>}<div className="progress-track"><span style={{width:progress+"%"}} /></div><small>{completedTasks} de {totalTasks} tareas · {progress}% completado</small><div className="note-actions"><button onClick={()=>editProject(project)}>Editar</button><button onClick={()=>void removeProject(project)}>Eliminar</button></div></li>)}</ul>}
         <div className="section-title"><h2>Objetivos</h2></div>
-        {!goals.length?<div className="empty">Crea un objetivo para darle dirección a tus proyectos.</div>:<ul className="note-list">{goals.map((goal)=><li className="note-card" key={goal.id}><b>{goal.title}</b><p>{goal.description||"Sin descripción"}{goal.targetDate?" · Fecha: "+goal.targetDate:""}</p><small>{projects.filter((p)=>p.project.goalId===goal.id).length} proyectos vinculados</small></li>)}</ul>}
+        {!goals.length?<div className="empty">Crea un objetivo para darle dirección a tus proyectos.</div>:<ul className="note-list">{goals.map((goal)=><li className="note-card" key={goal.id}><b>{goal.title}</b><p>{goal.description||"Sin descripción"}{goal.targetDate?" · Fecha: "+goal.targetDate:""}</p><small>{projects.filter((p)=>p.project.goalId===goal.id).length} proyectos vinculados</small><div className="note-actions"><button onClick={()=>editGoal(goal)}>Editar</button><button onClick={()=>void removeGoal(goal)}>Eliminar</button></div></li>)}</ul>}
       </>}
       {tab === "notes" && <>
         <p className="eyebrow">IDEAS Y REFERENCIAS</p><h1>Mis notas<span>.</span></h1>
@@ -911,7 +965,7 @@ export default function App() {
         <p className="muted intro">Tus datos se guardan localmente en este dispositivo.</p>
         <section className="preferences-panel" aria-labelledby="trash-title">
           <h2 id="trash-title">Papelera · 30 días</h2>
-          {!deletedTasks.length ? <p className="muted">No hay elementos en la papelera.</p> : deletedTasks.map((item) => <div className="trash-row" key={item.type+item.id}><span><small>{({task:"Tarea",note:"Nota",event:"Evento",habit:"Hábito"} as const)[item.type]}</small> {item.title}</span><button onClick={() => void restoreDeletedTask(item)}>Restaurar</button></div>)}
+          {!deletedTasks.length ? <p className="muted">No hay elementos en la papelera.</p> : deletedTasks.map((item) => <div className="trash-row" key={item.type+item.id}><span><small>{({task:"Tarea",note:"Nota",event:"Evento",habit:"Hábito",goal:"Objetivo",project:"Proyecto"} as const)[item.type]}</small> {item.title}</span><button onClick={() => void restoreDeletedTask(item)}>Restaurar</button></div>)}
         </section>
         <section className="preferences-panel global-search-panel">
           <h2>Buscar en LifeOS</h2>
